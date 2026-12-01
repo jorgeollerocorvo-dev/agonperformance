@@ -42,3 +42,6 @@ next-env.d.ts
 
 /app/generated/prisma
 /lib/generated
+
+# demo captures (regenerate with scripts/demo_show_and_tell.ts)
+/recordings
