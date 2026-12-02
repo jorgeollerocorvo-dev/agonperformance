@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useTransition, useEffect, useRef } from "react";
+import { useMemo, useState, useTransition, useEffect, useRef, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { saveProgram, type EditorProgram, type EditorDay, type EditorBlock, type EditorMovement } from "./actions";
@@ -64,15 +64,27 @@ export default function ProgramBuilder({
   const [prog, setProg] = useState<EditorProgram>(initial);
   const router = useRouter();
 
-  // When saveProgram writes freshly resolved videoUrls to the DB (from
-  // library matches or the fire-and-forget YouTube bootstrap), we need
-  // to pull them back so the builder shows the new thumbnails without a
-  // manual reload. `router.refresh()` re-fetches the RSC parent and feeds
-  // the new `initial` prop. We sync prog ↔ initial here so the client
-  // state doesn't ignore the update.
+  // Snapshot of what's currently persisted on the server. The 30s autosave
+  // only writes when the live prog differs from this, and the `initial` sync
+  // below only adopts server state when there are no unsaved local edits —
+  // so the coach's typing is never clobbered.
+  const lastSavedRef = useRef<string>(JSON.stringify(initial));
+  const progRef = useRef(prog);
+  useEffect(() => { progRef.current = prog; }, [prog]);
+
+  // When an explicit Save triggers router.refresh(), the server re-renders
+  // with freshly resolved video URLs (library matches / YouTube bootstrap)
+  // and hands us a new `initial`. Adopt it ONLY if the coach hasn't typed
+  // anything since the last save — otherwise keep their in-progress edits.
+  // Autosave no longer calls router.refresh(), so this does not fire while
+  // the coach is typing.
   useEffect(() => {
-    setProg(initial);
-    // Only react to identity changes of the `initial` prop reference.
+    const incoming = JSON.stringify(initial);
+    if (incoming === lastSavedRef.current) return;
+    if (JSON.stringify(progRef.current) === lastSavedRef.current) {
+      setProg(initial);
+    }
+    lastSavedRef.current = incoming;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initial]);
   const [activeWeek, setActiveWeek] = useState(0);
@@ -80,7 +92,6 @@ export default function ProgramBuilder({
   const [savedAt, setSavedAt] = useState<number | null>(null);
   const [clip, setClip] = useState<Clip>(null);
   const [autoSaveStatus, setAutoSaveStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
-  const autoSaveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const [draggedBlock, setDraggedBlock] = useState<{ weekIdx: number; dayIdx: number; blockIdx: number } | null>(null);
   // Density mode: how many days fit on screen at once.
   // "compact" = 7-col week grid (lots-at-a-glance)
@@ -97,18 +108,24 @@ export default function ProgramBuilder({
     localStorage.setItem('programViewDensity', density);
   }, [density]);
 
-  // Auto-save with debouncing (2s delay)
-  useEffect(() => {
-    if (autoSaveTimeoutRef.current) clearTimeout(autoSaveTimeoutRef.current);
-
-    const timeout = setTimeout(() => {
+  // Persist the current program. `refresh` re-pulls server-resolved video
+  // URLs — only on explicit Save, never on the silent 30s autosave, so the
+  // coach's keyboard and the video thumbnails are never interrupted mid-edit.
+  const persist = useCallback(
+    (opts: { refresh: boolean }) => {
+      const serialized = JSON.stringify(progRef.current);
+      if (serialized === lastSavedRef.current && !opts.refresh) return; // nothing to save
+      if (serialized === lastSavedRef.current && opts.refresh) {
+        router.refresh();
+        return;
+      }
+      const snapshot = progRef.current;
       setAutoSaveStatus("saving");
       start(async () => {
         try {
-          await saveProgram(prog);
-          // Re-fetch the server-rendered parent so freshly resolved video
-          // URLs for renamed movements come back in `initial`.
-          router.refresh();
+          await saveProgram(snapshot);
+          lastSavedRef.current = serialized;
+          if (opts.refresh) router.refresh();
           setAutoSaveStatus("saved");
           setSavedAt(Date.now());
           setTimeout(() => setAutoSaveStatus("idle"), 2000);
@@ -118,13 +135,31 @@ export default function ProgramBuilder({
           setTimeout(() => setAutoSaveStatus("idle"), 3000);
         }
       });
-    }, 2000);
+    },
+    [router, start],
+  );
 
-    autoSaveTimeoutRef.current = timeout;
-    return () => {
-      if (autoSaveTimeoutRef.current) clearTimeout(autoSaveTimeoutRef.current);
+  // Autosave every 30 seconds, quietly, only when there are unsaved changes.
+  useEffect(() => {
+    const id = setInterval(() => persist({ refresh: false }), 30_000);
+    return () => clearInterval(id);
+  }, [persist]);
+
+  // Safety net: flush unsaved edits when the tab closes or the builder
+  // unmounts (SPA navigation), so nothing is lost between 30s ticks.
+  useEffect(() => {
+    const flush = () => {
+      if (JSON.stringify(progRef.current) !== lastSavedRef.current) {
+        saveProgram(progRef.current).catch(() => {});
+      }
     };
-  }, [prog]);
+    window.addEventListener("beforeunload", flush);
+    return () => {
+      window.removeEventListener("beforeunload", flush);
+      flush();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const copyBlock = (b: EditorBlock) => setClip({ kind: "block", data: structuredClone(b) });
   const copyMovement = (m: EditorMovement) => setClip({ kind: "movement", data: structuredClone(m) });
@@ -184,13 +219,16 @@ export default function ProgramBuilder({
     });
   };
 
-  const save = () => {
-    start(async () => {
-      await saveProgram(prog);
-      router.refresh();
-      setSavedAt(Date.now());
-    });
-  };
+  // Explicit Save: write + refresh so coaches can pull in resolved video
+  // thumbnails on demand (e.g. right after renaming movements).
+  const save = () => persist({ refresh: true });
+
+  // Are there edits not yet written to the server? Drives the status hint.
+  const dirty = useMemo(
+    () => JSON.stringify(prog) !== lastSavedRef.current,
+    // savedAt bumps after each successful write so this recomputes to clean.
+    [prog, savedAt],
+  );
 
   const patchWeek = (wi: number, mut: (w: EditorProgram["weeks"][number]) => void) => {
     setProg((p) => {
@@ -329,21 +367,21 @@ export default function ProgramBuilder({
           onClick={save}
           disabled={pending}
           className="rounded-full bg-[var(--primary)] text-white px-5 py-2 font-medium hover:bg-[var(--primary-hover)] disabled:opacity-60"
-          title="Save now (changes auto-save after 2 seconds)"
+          title="Save now & refresh video thumbnails (your work also autosaves every 30s)"
         >
           {pending ? "…" : dict.save}
         </button>
 
-        {/* Auto-save status indicator */}
-        {autoSaveStatus === "saving" && (
-          <span className="text-sm text-[var(--ink-muted)] animate-pulse">💾 Auto-saving…</span>
-        )}
-        {autoSaveStatus === "saved" && (
-          <span className="text-sm text-[var(--success)]">✓ Auto-saved</span>
-        )}
-        {autoSaveStatus === "error" && (
-          <span className="text-sm text-red-500">✗ Auto-save failed</span>
-        )}
+        {/* Save status — autosave runs quietly every 30s; this just reflects it. */}
+        {autoSaveStatus === "saving" ? (
+          <span className="text-sm text-[var(--ink-muted)] animate-pulse">💾 Saving…</span>
+        ) : autoSaveStatus === "error" ? (
+          <span className="text-sm text-red-500">✗ Save failed — retrying</span>
+        ) : dirty ? (
+          <span className="text-sm text-[var(--ink-subtle)]" title="Autosaves every 30 seconds">● Unsaved changes</span>
+        ) : autoSaveStatus === "saved" || savedAt ? (
+          <span className="text-sm text-[var(--success)]">✓ Saved</span>
+        ) : null}
       </div>
 
       <input

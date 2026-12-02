@@ -37,14 +37,18 @@ export default function MovementVideoPreview({
   url,
   name,
   ctaLabel,
+  compact = false,
 }: {
   url?: string | null;
   name: string;
   ctaLabel: string;
+  /** Small inline thumbnail (client workout card) instead of a big hero. */
+  compact?: boolean;
 }) {
   const embedUrl = ytEmbed(url);
   const videoId = ytId(url);
   const [playing, setPlaying] = useState(false);
+  const sizeCls = compact ? "max-w-[11rem]" : "max-w-2xl";
 
   // No specific YouTube video URL → gradient placeholder that links to YT search.
   if (!embedUrl) {
@@ -54,17 +58,19 @@ export default function MovementVideoPreview({
         href={searchUrl}
         target="_blank"
         rel="noreferrer"
-        className="group relative block aspect-video max-w-2xl rounded-xl overflow-hidden border border-[var(--border)] bg-gradient-to-br from-[var(--ink)] to-[var(--accent-purple)]"
+        className={`group relative block aspect-video ${sizeCls} rounded-xl overflow-hidden border border-[var(--border)] bg-gradient-to-br from-[var(--ink)] to-[var(--accent-purple)]`}
       >
-        <div className="absolute inset-0 flex items-end justify-start p-4 sm:p-5 text-white">
+        <div className={`absolute inset-0 flex items-end justify-start text-white ${compact ? "p-2" : "p-4 sm:p-5"}`}>
           <div>
-            <div className="text-xs uppercase tracking-wider text-white/70">{ctaLabel}</div>
-            <div className="text-base sm:text-lg font-bold drop-shadow">{name}</div>
+            {!compact && <div className="text-xs uppercase tracking-wider text-white/70">{ctaLabel}</div>}
+            <div className={`font-bold drop-shadow ${compact ? "text-xs" : "text-base sm:text-lg"}`}>
+              {compact ? ctaLabel : name}
+            </div>
           </div>
         </div>
         <div className="absolute inset-0 grid place-items-center">
-          <div className="w-14 h-10 sm:w-16 sm:h-11 rounded-xl bg-red-600/90 group-hover:bg-red-600 grid place-items-center shadow-lg transition">
-            <svg viewBox="0 0 24 24" fill="white" className="w-5 h-5 sm:w-6 sm:h-6">
+          <div className={`rounded-xl bg-red-600/90 group-hover:bg-red-600 grid place-items-center shadow-lg transition ${compact ? "w-10 h-7" : "w-14 h-10 sm:w-16 sm:h-11"}`}>
+            <svg viewBox="0 0 24 24" fill="white" className={compact ? "w-4 h-4" : "w-5 h-5 sm:w-6 sm:h-6"}>
               <path d="M8 5v14l11-7z" />
             </svg>
           </div>
@@ -80,7 +86,7 @@ export default function MovementVideoPreview({
     // never includes autoplay (standard #2).
     const url = `${embedUrl}${embedUrl.includes("?") ? "&" : "?"}autoplay=1`;
     return (
-      <div className="relative aspect-video max-w-2xl rounded-xl overflow-hidden bg-black">
+      <div className={`relative aspect-video ${compact ? "max-w-md" : "max-w-2xl"} rounded-xl overflow-hidden bg-black`}>
         <iframe
           src={url}
           className="absolute inset-0 w-full h-full"
@@ -88,6 +94,16 @@ export default function MovementVideoPreview({
           allowFullScreen
           loading="lazy"
         />
+        {compact && (
+          <button
+            type="button"
+            onClick={() => setPlaying(false)}
+            aria-label="Close video"
+            className="absolute top-1 right-1 w-7 h-7 grid place-items-center rounded-full bg-black/70 text-white text-base hover:bg-black"
+          >
+            ×
+          </button>
+        )}
       </div>
     );
   }
@@ -96,7 +112,7 @@ export default function MovementVideoPreview({
     <button
       type="button"
       onClick={() => setPlaying(true)}
-      className="relative aspect-video max-w-2xl rounded-xl overflow-hidden bg-black block w-full group"
+      className={`relative aspect-video ${sizeCls} rounded-xl overflow-hidden bg-black block w-full group`}
       aria-label={`Play ${name}`}
     >
       {thumb && (
@@ -109,8 +125,8 @@ export default function MovementVideoPreview({
         />
       )}
       <div className="absolute inset-0 grid place-items-center bg-black/10 group-hover:bg-black/0 transition">
-        <div className="w-14 h-10 sm:w-16 sm:h-11 rounded-xl bg-red-600/90 group-hover:bg-red-600 grid place-items-center shadow-lg transition">
-          <svg viewBox="0 0 24 24" fill="white" className="w-5 h-5 sm:w-6 sm:h-6">
+        <div className={`rounded-xl bg-red-600/90 group-hover:bg-red-600 grid place-items-center shadow-lg transition ${compact ? "w-10 h-7" : "w-14 h-10 sm:w-16 sm:h-11"}`}>
+          <svg viewBox="0 0 24 24" fill="white" className={compact ? "w-4 h-4" : "w-5 h-5 sm:w-6 sm:h-6"}>
             <path d="M8 5v14l11-7z" />
           </svg>
         </div>

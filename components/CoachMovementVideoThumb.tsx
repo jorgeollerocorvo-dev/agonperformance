@@ -70,29 +70,39 @@ export default function CoachMovementVideoThumb({
     );
   }
 
-  // Coach clicked → render the iframe. Autoplay is fine here because it's an
-  // explicit user gesture, not page load.
+  // Coach clicked → render the iframe. Kept small (max ~18rem) so it never
+  // pushes the sets/reps/notes fields down the page; a × collapses it back
+  // to the thumbnail. Autoplay is fine — it's an explicit click, not load.
   if (loaded) {
     return (
-      <div className="aspect-video rounded-lg overflow-hidden border border-[var(--border)]">
+      <div className="relative w-full max-w-[18rem] aspect-video rounded-lg overflow-hidden border border-[var(--border)]">
         <iframe
           src={embedUrl}
           className="w-full h-full"
           allow="autoplay; encrypted-media; picture-in-picture"
           allowFullScreen
         />
+        <button
+          type="button"
+          onClick={() => setLoaded(false)}
+          title="Collapse video"
+          className="absolute top-1 right-1 w-6 h-6 grid place-items-center rounded-full bg-black/70 text-white text-sm hover:bg-black"
+        >
+          ×
+        </button>
       </div>
     );
   }
 
-  // Default: static thumbnail (one HTTP call per movement, no iframe cost).
-  const thumb = videoId ? `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg` : null;
+  // Default: a SMALL static thumbnail (one HTTP call, no iframe cost) so the
+  // builder stays compact while the coach writes. Click to expand.
+  const thumb = videoId ? `https://i.ytimg.com/vi/${videoId}/mqdefault.jpg` : null;
   return (
     <button
       type="button"
       onClick={() => setLoaded(true)}
-      className="group relative w-full aspect-video rounded-lg overflow-hidden border border-[var(--border)] bg-black block"
-      title="Click to load video"
+      className="group relative w-28 aspect-video rounded-md overflow-hidden border border-[var(--border)] bg-black block"
+      title={`Play demo: ${name}`}
     >
       {thumb ? (
         // eslint-disable-next-line @next/next/no-img-element
@@ -103,13 +113,13 @@ export default function CoachMovementVideoThumb({
           className="absolute inset-0 w-full h-full object-cover opacity-90 group-hover:opacity-100 transition"
         />
       ) : (
-        <div className="absolute inset-0 flex items-center justify-center text-white/60 text-xs">
+        <div className="absolute inset-0 flex items-center justify-center text-white/60 text-[10px] px-1 text-center">
           {name}
         </div>
       )}
       <div className="absolute inset-0 grid place-items-center">
-        <div className="w-12 h-9 rounded-lg bg-red-600/90 group-hover:bg-red-600 grid place-items-center shadow-lg transition">
-          <svg viewBox="0 0 24 24" fill="white" className="w-5 h-5">
+        <div className="w-8 h-6 rounded bg-red-600/90 group-hover:bg-red-600 grid place-items-center shadow transition">
+          <svg viewBox="0 0 24 24" fill="white" className="w-3.5 h-3.5">
             <path d="M8 5v14l11-7z" />
           </svg>
         </div>

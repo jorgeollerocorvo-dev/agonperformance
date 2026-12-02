@@ -3,10 +3,9 @@ import { notFound, redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { getDictionary, hasLocale } from "../../../dictionaries";
-import { Card, Pill, Button } from "@/components/ui/Card";
-import MovementVideoPreview from "@/components/MovementVideoPreview";
+import { Pill, Button } from "@/components/ui/Card";
 import IntensityReview from "@/components/IntensityReview";
-import SessionActualsForm from "@/components/SessionActualsForm";
+import SessionWorkout, { type WorkoutBlock } from "@/components/SessionWorkout";
 import VisibilityRefresh from "@/components/VisibilityRefresh";
 import WorkoutTimer from "@/components/WorkoutTimer";
 import OneRmCalculator from "@/components/OneRmCalculator";
@@ -109,6 +108,51 @@ export default async function SessionDetail({ params, searchParams }: PageProps<
     orderBy: { date: "asc" },
   });
 
+  // Build the unified workout model: one entry per movement with its localized
+  // name, prescription string, resolved demo video, prior best, and coach note.
+  const localize = (m: (typeof s.blocks)[number]["movements"][number]) =>
+    lang === "es"
+      ? (m.movement?.nameEs ?? m.movement?.nameEn ?? m.customName ?? "—")
+      : lang === "ar"
+      ? (m.movement?.nameAr ?? m.movement?.nameEn ?? m.customName ?? "—")
+      : (m.movement?.nameEn ?? m.customName ?? "—");
+
+  const workoutBlocks: WorkoutBlock[] = s.blocks.map((b) => ({
+    id: b.id,
+    blockCode: b.blockCode ?? "",
+    label: b.label ?? null,
+    format: b.format ?? null,
+    movements: b.movements.map((m, idx) => {
+      const p = (m.prescription ?? {}) as Record<string, unknown>;
+      const localName = localize(m);
+      const prescription = [
+        p.sets && `${p.sets}×`,
+        p.reps ?? p.reps_range,
+        p.load_kg && `${p.load_kg} kg`,
+        p.load,
+        p.duration_min && `${p.duration_min} min`,
+        p.rest && `rest ${p.rest}`,
+        p.rpe && `RPE ${p.rpe}`,
+      ].filter(Boolean).join(" · ");
+      const prescriptionUrl = typeof p.youtubeUrl === "string" ? p.youtubeUrl : null;
+      const coachPinned = prescriptionUrl && !isYoutubeSearch(prescriptionUrl) ? prescriptionUrl : null;
+      const videoUrl = coachPinned ?? resolvedVideoByMovement.get(m.id) ?? m.movement?.videoUrl ?? prescriptionUrl ?? null;
+      const canonical = (m.movement?.nameEn ?? m.customName ?? localName).toLowerCase().trim();
+      return {
+        id: m.id,
+        blockCode: b.blockCode ?? "",
+        idx,
+        name: localName,
+        prescription,
+        prescribedLoad: (p.load as string | undefined) ?? (p.load_kg != null ? `${p.load_kg} kg` : null),
+        prescribedReps: (p.reps as string | undefined) ?? (p.reps_range as string | undefined) ?? null,
+        previousBestKg: priorBestByName.get(canonical) ?? null,
+        videoUrl,
+        coachNotes: typeof p.notes === "string" && p.notes ? p.notes : null,
+      };
+    }),
+  }));
+
   return (
     <div className="space-y-6">
       {/* When the athlete comes back to this tab/window, re-fetch so any
@@ -154,54 +198,11 @@ export default async function SessionDetail({ params, searchParams }: PageProps<
         </div>
       </header>
 
-      {s.blocks.map((b) => (
-        <Card key={b.id} className="space-y-3">
-          <div className="flex items-baseline gap-2 flex-wrap">
-            <span className="w-7 h-7 rounded-full bg-[var(--primary-soft)] text-[var(--primary)] grid place-items-center text-sm font-bold">{b.blockCode}</span>
-            <span className="font-semibold">{b.label}</span>
-            {b.format && <span className="text-xs text-[var(--ink-muted)]">{b.format}</span>}
-          </div>
-          <ul className="space-y-3">
-            {b.movements.map((m, idx) => {
-              const p = (m.prescription ?? {}) as Record<string, unknown>;
-              const localName = lang === "es"
-                ? (m.movement?.nameEs ?? m.movement?.nameEn ?? m.customName ?? "—")
-                : lang === "ar"
-                ? (m.movement?.nameAr ?? m.movement?.nameEn ?? m.customName ?? "—")
-                : (m.movement?.nameEn ?? m.customName ?? "—");
-              const bits = [
-                p.sets && `${p.sets}×`,
-                p.reps ?? p.reps_range,
-                p.load_kg && `${p.load_kg} kg`,
-                p.load,
-                p.duration_min && `${p.duration_min} min`,
-                p.rest && `rest ${p.rest}`,
-                p.rpe && `RPE ${p.rpe}`,
-              ].filter(Boolean).join(" · ");
-              const prescriptionUrl = typeof p.youtubeUrl === "string" ? p.youtubeUrl : null;
-              const coachPinned = prescriptionUrl && !isYoutubeSearch(prescriptionUrl) ? prescriptionUrl : null;
-              const sourceUrl = coachPinned ?? resolvedVideoByMovement.get(m.id) ?? m.movement?.videoUrl ?? prescriptionUrl ?? null;
-              return (
-                <li key={m.id} className="rounded-xl border border-[var(--border)] bg-[var(--surface-2)]/40 p-3 sm:p-4">
-                  <div className="flex items-baseline gap-2 mb-1">
-                    <span className="text-xs font-bold text-[var(--ink-subtle)]">{b.blockCode}{idx + 1}</span>
-                    <span className="font-semibold flex-1">{localName}</span>
-                  </div>
-                  {bits && <div className="text-sm text-[var(--ink-muted)] mb-3">{bits}</div>}
-                  <MovementVideoPreview
-                    url={sourceUrl}
-                    name={localName}
-                    ctaLabel={dict.athlete.findDemo ?? "Find demo"}
-                  />
-                  {typeof p.notes === "string" && p.notes && (
-                    <div className="text-xs text-[var(--ink-subtle)] italic mt-2">{p.notes}</div>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        </Card>
-      ))}
+      {/* Live workout tools: rest timer + 1RM calc, up top like TrueCoach/Hevy. */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <WorkoutTimer compact />
+        <OneRmCalculator />
+      </div>
 
       {sp?.saveErr && (
         <div className="rounded-xl bg-red-50 border border-red-200 text-red-800 text-sm p-3">
@@ -209,45 +210,13 @@ export default async function SessionDetail({ params, searchParams }: PageProps<
         </div>
       )}
 
-      {/* Live workout tools: timer + 1RM calc. Compact so they don't crowd. */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-        <WorkoutTimer compact />
-        <OneRmCalculator />
-      </div>
-
-      {/* Per-movement actuals — the weights/reps/times the athlete did.
-          Available even BEFORE the session is marked complete so the athlete
-          can log as they go. */}
-      {/* Load prior PRs so we can detect new PRs on save (standard: let the
-          athlete see dopamine when they beat themselves). */}
-      {(() => null)()}
-      <SessionActualsForm
+      {/* Unified workout: one card per exercise — small demo video, the coach's
+          prescription, inline logging, and a "last time" reference. One scroll,
+          log in place. Prior bests feed PR detection + the dopamine confetti. */}
+      <SessionWorkout
         sessionId={s.id}
         lang={lang}
-        movements={(() => {
-          // Collapse all series into {movementName: bestWeightKg} once.
-          // Pulled from evolution loader (same source charts use).
-          return s.blocks.flatMap((b) =>
-            b.movements.map((m, idx) => {
-              const p = (m.prescription ?? {}) as Record<string, unknown>;
-              const localName = lang === "es"
-                ? (m.movement?.nameEs ?? m.movement?.nameEn ?? m.customName ?? "—")
-                : lang === "ar"
-                ? (m.movement?.nameAr ?? m.movement?.nameEn ?? m.customName ?? "—")
-                : (m.movement?.nameEn ?? m.customName ?? "—");
-              const canonical = m.movement?.nameEn ?? m.customName ?? localName;
-              return {
-                id: m.id,
-                name: localName,
-                blockCode: b.blockCode ?? "",
-                idx,
-                prescribedLoad: (p.load as string | undefined) ?? (p.load_kg != null ? `${p.load_kg} kg` : null),
-                prescribedReps: (p.reps as string | undefined) ?? (p.reps_range as string | undefined) ?? null,
-                previousBestKg: priorBestByName.get(canonical.toLowerCase().trim()) ?? null,
-              };
-            })
-          );
-        })()}
+        blocks={workoutBlocks}
         initialActuals={((s.sessionLog?.actuals ?? {}) as Record<string, { load?: string; reps?: string; time?: string; notes?: string }>)}
       />
 
