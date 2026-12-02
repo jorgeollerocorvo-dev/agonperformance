@@ -67,7 +67,14 @@ export default async function AthleteDetail({ params, searchParams }: PageProps<
     name: c.user.displayName ?? c.user.fullName ?? c.user.email ?? "Unnamed coach",
   }));
 
-  // Auto-redirect to active program if it exists (resolve either by id or programKey)
+  // Resolve the active program (if any) so the header can offer a one-click
+  // "open program" button — WITHOUT force-redirecting away from the profile.
+  // This page used to auto-redirect to the program builder whenever
+  // activeProgramId was set, which made the Perfil / Acceso cliente tabs
+  // (email + password reset) unreachable for any athlete with an active
+  // program — e.g. the Nature Diet demo client. The Programas tab and this
+  // button both link to the program, so no reachability is lost.
+  let activeProgramId: string | null = null;
   if (athlete.activeProgramId) {
     const activeProgram = await prisma.program.findFirst({
       where: {
@@ -76,9 +83,7 @@ export default async function AthleteDetail({ params, searchParams }: PageProps<
       },
       select: { id: true },
     });
-    if (activeProgram) {
-      redirect(`/${lang}/coach/programs/${activeProgram.id}`);
-    }
+    activeProgramId = activeProgram?.id ?? null;
   }
 
   const accountCreated = sp?.accountCreated === "1" || sp?.loginCreated === "1";
@@ -236,6 +241,11 @@ export default async function AthleteDetail({ params, searchParams }: PageProps<
         </h1>
         <span className="text-sm text-zinc-500">{athlete.division ?? ""}</span>
         <div className="ml-auto flex gap-2">
+          {activeProgramId && (
+            <Link href={`/${lang}/coach/programs/${activeProgramId}`} className="text-xs rounded-full bg-[var(--primary)] text-white px-3 py-1.5 font-semibold hover:bg-[var(--primary-hover)]">
+              🏋️ Abrir programa
+            </Link>
+          )}
           <Link href={`/${lang}/coach/athletes/${id}/evolution`} className="text-xs rounded-full bg-[var(--primary-soft)] text-[var(--primary)] px-3 py-1.5 font-semibold hover:opacity-80">
             📈 Evolución
           </Link>
