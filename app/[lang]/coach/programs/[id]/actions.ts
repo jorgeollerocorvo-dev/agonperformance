@@ -9,6 +9,7 @@ import { movementYoutubeSearchUrl } from "@/lib/ai-parse-program";
 import { aiProgramGenEnabled } from "@/lib/features";
 import { resolveLibraryMovements, listLibraryMovementNames } from "@/lib/movement-resolver";
 import { isYoutubeSearch } from "@/lib/youtube";
+import { getCoachContext, programScope, athleteScope } from "@/lib/coach-access";
 
 /**
  * Bust cached HTML for every surface that shows this program — both the coach
@@ -37,13 +38,14 @@ function revalidateProgramSurfaces(programId: string) {
 async function assertOwnsProgram(programId: string) {
   const session = await auth();
   if (!session?.user || !session.user.roles?.includes("COACH")) throw new Error("unauthorized");
-  const coach = await prisma.coachProfile.findUnique({ where: { userId: session.user.id } });
-  if (!coach) throw new Error("no coach profile");
+  // Jorge (admin) may act on any coach's program; others only on their own.
+  const ctx = await getCoachContext(session);
+  if (!ctx.coachProfile) throw new Error("no coach profile");
   const program = await prisma.program.findFirst({
-    where: { id: programId, athlete: { coachProfileId: coach.id } },
+    where: { id: programId, ...programScope(ctx) },
   });
   if (!program) throw new Error("forbidden");
-  return { program, coach };
+  return { program, coach: ctx.coachProfile, ctx };
 }
 
 // ────────────────────────────────────────────────────────────
@@ -450,8 +452,8 @@ export async function saveProgram(input: EditorProgram) {
 export async function createProgram(formData: FormData) {
   const session = await auth();
   if (!session?.user || !session.user.roles?.includes("COACH")) throw new Error("unauthorized");
-  const coach = await prisma.coachProfile.findUnique({ where: { userId: session.user.id } });
-  if (!coach) throw new Error("no coach");
+  const ctx = await getCoachContext(session);
+  if (!ctx.coachProfile) throw new Error("no coach");
 
   const athleteId = String(formData.get("athleteId") ?? "");
   const title = String(formData.get("title") ?? "").trim();
@@ -461,8 +463,8 @@ export async function createProgram(formData: FormData) {
 
   if (!athleteId || !title || !startDateRaw) throw new Error("missing fields");
 
-  // Confirm coach owns athlete
-  const athlete = await prisma.athlete.findFirst({ where: { id: athleteId, coachProfileId: coach.id } });
+  // Confirm the caller may program this athlete (own roster, or Jorge/admin).
+  const athlete = await prisma.athlete.findFirst({ where: { id: athleteId, ...athleteScope(ctx) } });
   if (!athlete) throw new Error("forbidden athlete");
 
   const durationWeeks = parseInt(weeksRaw, 10) || 4;
@@ -529,15 +531,15 @@ export async function deleteProgram(programId: string) {
 export async function deleteSession(sessionId: string, programId: string, lang: string) {
   const session = await auth();
   if (!session?.user || !session.user.roles?.includes("COACH")) throw new Error("unauthorized");
-  const coach = await prisma.coachProfile.findUnique({ where: { userId: session.user.id } });
-  if (!coach) throw new Error("no coach profile");
+  const ctx = await getCoachContext(session);
+  if (!ctx.coachProfile) throw new Error("no coach profile");
 
-  // Verify the session belongs to a program owned by this coach
+  // Verify the session belongs to a program the caller may edit.
   const programSession = await prisma.programSession.findFirst({
     where: {
       id: sessionId,
       programWeek: {
-        program: { id: programId, athlete: { coachProfileId: coach.id } },
+        program: { id: programId, ...programScope(ctx) },
       },
     },
   });
@@ -555,8 +557,8 @@ export async function deleteSession(sessionId: string, programId: string, lang: 
 export async function createSession(formData: FormData) {
   const session = await auth();
   if (!session?.user || !session.user.roles?.includes("COACH")) throw new Error("unauthorized");
-  const coach = await prisma.coachProfile.findUnique({ where: { userId: session.user.id } });
-  if (!coach) throw new Error("no coach profile");
+  const ctx = await getCoachContext(session);
+  if (!ctx.coachProfile) throw new Error("no coach profile");
 
   const programId = String(formData.get("programId") ?? "");
   const dateStr = String(formData.get("date") ?? "");
@@ -568,9 +570,9 @@ export async function createSession(formData: FormData) {
 
   if (!programId || !dateStr) throw new Error("missing fields");
 
-  // Verify coach owns program
+  // Verify the caller may edit this program
   const program = await prisma.program.findFirst({
-    where: { id: programId, athlete: { coachProfileId: coach.id } },
+    where: { id: programId, ...programScope(ctx) },
   });
   if (!program) throw new Error("forbidden program");
 
@@ -628,8 +630,8 @@ export async function createSession(formData: FormData) {
 export async function updateSession(formData: FormData) {
   const session = await auth();
   if (!session?.user || !session.user.roles?.includes("COACH")) throw new Error("unauthorized");
-  const coach = await prisma.coachProfile.findUnique({ where: { userId: session.user.id } });
-  if (!coach) throw new Error("no coach profile");
+  const ctx = await getCoachContext(session);
+  if (!ctx.coachProfile) throw new Error("no coach profile");
 
   const sessionId = String(formData.get("sessionId") ?? "");
   const programId = String(formData.get("programId") ?? "");
@@ -640,12 +642,12 @@ export async function updateSession(formData: FormData) {
 
   if (!sessionId || !programId) throw new Error("missing fields");
 
-  // Verify coach owns program
+  // Verify the caller may edit this program
   const programSession = await prisma.programSession.findFirst({
     where: {
       id: sessionId,
       programWeek: {
-        program: { id: programId, athlete: { coachProfileId: coach.id } },
+        program: { id: programId, ...programScope(ctx) },
       },
     },
   });
@@ -969,11 +971,13 @@ export async function deleteProgramWeek(formData: FormData) {
 
   const session = await auth();
   if (!session?.user || !session.user.roles?.includes("COACH")) throw new Error("unauthorized");
-  const { coach } = await assertOwnsProgram(programId);
+  // Authorizes the caller (coach-owned, or Jorge/admin) before touching data.
+  await assertOwnsProgram(programId);
 
-  // Pull the entire week tree for the snapshot.
+  // Pull the entire week tree for the snapshot. Ownership already verified, so
+  // scope to the (authorized) program id only.
   const week = await prisma.programWeek.findFirst({
-    where: { id: weekId, program: { id: programId, athlete: { coachProfileId: coach.id } } },
+    where: { id: weekId, programId },
     include: {
       sessions: {
         orderBy: { date: "asc" },
@@ -1201,7 +1205,8 @@ export async function listCoJointCandidates(
   // there's no privilege escalation risk.
   const session = await auth();
   if (!session?.user?.id) return [];
-  const coach = await prisma.coachProfile.findUnique({ where: { userId: session.user.id } });
+  const ctx = await getCoachContext(session);
+  const coach = ctx.coachProfile;
   if (!coach) return [];
 
   // Accept either a session id OR a YYYY-MM-DD date string. We try id first
@@ -1212,7 +1217,7 @@ export async function listCoJointCandidates(
     source = await prisma.programSession.findFirst({
       where: {
         id: sourceSessionIdOrDate,
-        programWeek: { program: { id: programId, athlete: { coachProfileId: coach.id } } },
+        programWeek: { program: { id: programId, athlete: { ...athleteScope(ctx) } } },
       },
       select: { date: true, coJointKey: true, programWeek: { select: { program: { select: { athleteId: true } } } } },
     });
@@ -1225,7 +1230,7 @@ export async function listCoJointCandidates(
       source = await prisma.programSession.findFirst({
         where: {
           date: new Date(dateStr),
-          programWeek: { program: { id: programId, athlete: { coachProfileId: coach.id } } },
+          programWeek: { program: { id: programId, athlete: { ...athleteScope(ctx) } } },
         },
         select: { date: true, coJointKey: true, programWeek: { select: { program: { select: { athleteId: true } } } } },
       });
@@ -1237,12 +1242,12 @@ export async function listCoJointCandidates(
     // on-the-fly. We need the date + sourceAthleteId though; derive from the
     // program.
     const prog = await prisma.program.findFirst({
-      where: { id: programId, athlete: { coachProfileId: coach.id } },
+      where: { id: programId, athlete: { ...athleteScope(ctx) } },
       select: { athleteId: true },
     });
     if (!prog) return [];
     const athletes = await prisma.athlete.findMany({
-      where: { coachProfileId: coach.id, id: { not: prog.athleteId } },
+      where: { ...athleteScope(ctx), id: { not: prog.athleteId } },
       orderBy: [{ clientNumber: "asc" }, { fullName: "asc" }],
       select: { id: true, fullName: true, clientNumber: true },
     });
@@ -1259,7 +1264,7 @@ export async function listCoJointCandidates(
 
   // All other athletes owned by this coach.
   const athletes = await prisma.athlete.findMany({
-    where: { coachProfileId: coach.id, id: { not: sourceAthleteId } },
+    where: { ...athleteScope(ctx), id: { not: sourceAthleteId } },
     orderBy: [{ clientNumber: "asc" }, { fullName: "asc" }],
     select: { id: true, fullName: true, clientNumber: true },
   });
@@ -1311,14 +1316,15 @@ export async function linkCoJointSession(formData: FormData) {
 
   const session = await auth();
   if (!session?.user || !session.user.roles?.includes("COACH")) throw new Error("unauthorized");
-  const coach = await prisma.coachProfile.findUnique({ where: { userId: session.user.id } });
+  const ctx = await getCoachContext(session);
+  const coach = ctx.coachProfile;
   if (!coach) throw new Error("no coach profile");
 
   // Verify the coach owns the source program and the target athlete.
   const source = await prisma.programSession.findFirst({
     where: {
       id: sourceSessionId,
-      programWeek: { program: { id: programId, athlete: { coachProfileId: coach.id } } },
+      programWeek: { program: { id: programId, athlete: { ...athleteScope(ctx) } } },
     },
     include: {
       blocks: {
@@ -1332,7 +1338,7 @@ export async function linkCoJointSession(formData: FormData) {
   }
 
   const targetAthlete = await prisma.athlete.findFirst({
-    where: { id: targetAthleteId, coachProfileId: coach.id },
+    where: { id: targetAthleteId, ...athleteScope(ctx) },
   });
   if (!targetAthlete) {
     redirect(`/${lang}/coach/programs/${programId}?coJointError=${encodeURIComponent("Target athlete not found")}`);
@@ -1420,13 +1426,14 @@ export async function unlinkCoJointSession(formData: FormData) {
 
   const session = await auth();
   if (!session?.user || !session.user.roles?.includes("COACH")) throw new Error("unauthorized");
-  const coach = await prisma.coachProfile.findUnique({ where: { userId: session.user.id } });
+  const ctx = await getCoachContext(session);
+  const coach = ctx.coachProfile;
   if (!coach) throw new Error("no coach profile");
 
   const owned = await prisma.programSession.findFirst({
     where: {
       id: sessionId,
-      programWeek: { program: { id: programId, athlete: { coachProfileId: coach.id } } },
+      programWeek: { program: { id: programId, athlete: { ...athleteScope(ctx) } } },
     },
   });
   if (!owned) return;
@@ -1467,7 +1474,8 @@ export async function copyDayToAthlete(formData: FormData) {
 
   const session = await auth();
   if (!session?.user?.id) throw new Error("unauthorized");
-  const coach = await prisma.coachProfile.findUnique({ where: { userId: session.user.id } });
+  const ctx = await getCoachContext(session);
+  const coach = ctx.coachProfile;
   if (!coach) throw new Error("no coach profile");
 
   // Also accept a YYYY-MM-DD date in the sourceSessionId slot — the client's
@@ -1478,7 +1486,7 @@ export async function copyDayToAthlete(formData: FormData) {
     : await prisma.programSession.findFirst({
         where: {
           id: sourceSessionId,
-          programWeek: { program: { id: programId, athlete: { coachProfileId: coach.id } } },
+          programWeek: { program: { id: programId, athlete: { ...athleteScope(ctx) } } },
         },
         include: {
           blocks: {
@@ -1495,7 +1503,7 @@ export async function copyDayToAthlete(formData: FormData) {
     source = await prisma.programSession.findFirst({
       where: {
         date: new Date(sourceDate),
-        programWeek: { program: { id: programId, athlete: { coachProfileId: coach.id } } },
+        programWeek: { program: { id: programId, athlete: { ...athleteScope(ctx) } } },
       },
       include: {
         blocks: {
@@ -1511,7 +1519,7 @@ export async function copyDayToAthlete(formData: FormData) {
   }
 
   const targetAthlete = await prisma.athlete.findFirst({
-    where: { id: targetAthleteId, coachProfileId: coach.id },
+    where: { id: targetAthleteId, ...athleteScope(ctx) },
   });
   if (!targetAthlete) {
     redirect(`/${lang}/coach/programs/${programId}?copyDayError=${encodeURIComponent("Target athlete not found")}`);

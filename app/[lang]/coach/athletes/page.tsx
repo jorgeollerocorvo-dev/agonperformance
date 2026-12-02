@@ -5,6 +5,7 @@ import bcrypt from "bcryptjs";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { getDictionary, hasLocale } from "../../dictionaries";
+import { getCoachContext, athleteScope } from "@/lib/coach-access";
 import DeleteAthleteButton from "@/components/DeleteAthleteButton";
 
 export default async function AthletesPage({ params }: PageProps<"/[lang]/coach/athletes">) {
@@ -15,9 +16,20 @@ export default async function AthletesPage({ params }: PageProps<"/[lang]/coach/
   if (!session?.user?.id) redirect(`/${lang}/login?next=${encodeURIComponent(`/${lang}/coach/athletes`)}`);
   const coachProfile = await prisma.coachProfile.findUnique({
     where: { userId: session.user.id },
-    include: { athletes: { orderBy: { createdAt: "desc" } } },
   });
   if (!coachProfile) notFound();
+
+  // Access scope: Jorge (admin) sees every coach's roster; any other coach
+  // sees only their own athletes. The owning coach's name is included so the
+  // admin can tell whose client is whose.
+  const ctx = await getCoachContext(session);
+  const athletes = await prisma.athlete.findMany({
+    where: athleteScope(ctx),
+    orderBy: { createdAt: "desc" },
+    include: ctx.isAdmin
+      ? { coachProfile: { select: { user: { select: { displayName: true, fullName: true } } } } }
+      : undefined,
+  });
 
   // Standard #4: fire-and-forget promotion of stable movements (>24h with a
   // demo URL) into this coach's CoachMovement library. Runs in the background
@@ -144,18 +156,20 @@ export default async function AthletesPage({ params }: PageProps<"/[lang]/coach/
     "use server";
     const s = await auth();
     if (!s?.user?.id) return;
-    const cp = await prisma.coachProfile.findUnique({ where: { userId: s.user.id } });
-    if (!cp) return;
+    const dctx = await getCoachContext(s);
+    if (!dctx.coachProfile) return;
 
     const athleteId = String(formData.get("athleteId") ?? "");
     if (!athleteId) return;
 
-    // Verify athlete belongs to this coach
+    // Verify the athlete belongs to this coach — unless the caller is Jorge,
+    // who may delete any client.
     const athlete = await prisma.athlete.findUnique({
       where: { id: athleteId },
       select: { coachProfileId: true, fullName: true, userId: true },
     });
-    if (!athlete || athlete.coachProfileId !== cp.id) return;
+    if (!athlete) return;
+    if (!dctx.isAdmin && athlete.coachProfileId !== dctx.coachProfile.id) return;
 
     // Delete in transaction to handle all related data.
     // Refactor note: the previous version used a triple-nested loop to delete
@@ -255,11 +269,16 @@ export default async function AthletesPage({ params }: PageProps<"/[lang]/coach/
         </div>
       </form>
 
-      {coachProfile?.athletes.length === 0 ? (
+      {athletes.length === 0 ? (
         <p className="text-sm text-[var(--ink-muted)]">{dict.coach.noAthletes}</p>
       ) : (
         <ul className="divide-y divide-[var(--border)] rounded-lg border border-[var(--border)] bg-[var(--surface)]">
-          {coachProfile?.athletes.map((a) => (
+          {athletes.map((a) => {
+            const ownerCoach = ctx.isAdmin
+              ? ((a as { coachProfile?: { user?: { displayName: string | null; fullName: string | null } } }).coachProfile?.user)
+              : null;
+            const ownerName = ownerCoach?.displayName ?? ownerCoach?.fullName ?? null;
+            return (
             <li key={a.id}>
               <div className="flex items-center justify-between px-4 py-3 hover:bg-[var(--surface-2)] gap-4">
                 <Link href={`/${lang}/coach/athletes/${a.id}`} className="flex-1 hover:opacity-80 min-w-0">
@@ -271,6 +290,11 @@ export default async function AthletesPage({ params }: PageProps<"/[lang]/coach/
                     )}
                     <div className="font-medium">{a.fullName}</div>
                     <StatusBadge status={a.status} />
+                    {ctx.isAdmin && ownerName && (
+                      <span className="text-xs rounded-full bg-[var(--primary-soft)] text-[var(--primary)] px-2 py-0.5">
+                        {ownerName}
+                      </span>
+                    )}
                   </div>
                   <div className="text-xs text-[var(--ink-muted)] truncate mt-0.5">
                     {[a.sex, a.age ? `${a.age} y/o` : null, a.division, a.email].filter(Boolean).join(" · ")}
@@ -282,7 +306,8 @@ export default async function AthletesPage({ params }: PageProps<"/[lang]/coach/
                 </div>
               </div>
             </li>
-          ))}
+            );
+          })}
         </ul>
       )}
     </div>

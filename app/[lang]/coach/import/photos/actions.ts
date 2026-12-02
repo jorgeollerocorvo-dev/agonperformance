@@ -2,6 +2,7 @@
 
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
+import { getCoachContext, athleteScope } from "@/lib/coach-access";
 import { revalidatePath } from "next/cache";
 import { parseWorkoutPhoto, type ParsedWorkoutPhoto } from "@/lib/ai-parse-workout-photo";
 import { resolveLibraryMovements } from "@/lib/movement-resolver";
@@ -32,13 +33,13 @@ export async function importWorkoutPhotos(formData: FormData): Promise<PhotoImpo
   const session = await auth();
   if (!session?.user?.id) return { ok: false, perPhoto: [{ filename: "-", error: "Not authenticated" }] };
 
-  const coach = await prisma.coachProfile.findUnique({ where: { userId: session.user.id } });
-  if (!coach) return { ok: false, perPhoto: [{ filename: "-", error: "Coach profile not found" }] };
+  const ctx = await getCoachContext(session);
+  if (!ctx.coachProfile) return { ok: false, perPhoto: [{ filename: "-", error: "Coach profile not found" }] };
 
   const athleteId = String(formData.get("athleteId") ?? "");
   if (!athleteId) return { ok: false, perPhoto: [{ filename: "-", error: "Pick an athlete first" }] };
 
-  const athlete = await prisma.athlete.findFirst({ where: { id: athleteId, coachProfileId: coach.id } });
+  const athlete = await prisma.athlete.findFirst({ where: { id: athleteId, ...athleteScope(ctx) } });
   if (!athlete) return { ok: false, perPhoto: [{ filename: "-", error: "Athlete not found" }] };
 
   const files = formData.getAll("photos").filter((f): f is File => f instanceof File && f.size > 0);
@@ -91,7 +92,7 @@ export async function importWorkoutPhotos(formData: FormData): Promise<PhotoImpo
       continue;
     }
     try {
-      const programId = await persistParsedPhoto(coach.id, athleteId, r.parsed);
+      const programId = await persistParsedPhoto(athlete.coachProfileId, athleteId, r.parsed);
       touchedProgramId = programId;
       perPhoto.push({
         filename: r.filename,

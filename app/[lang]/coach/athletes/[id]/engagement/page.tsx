@@ -7,15 +7,16 @@ import { Card, Button } from "@/components/ui/Card";
 import MeasurementChart from "@/components/MeasurementChart";
 import { createHabit, deleteHabit, replyToCheckIn, updateAthleteStatus, upsertNutritionPlan, updateAthleteCoachNotes } from "./actions";
 import type { AthleteStatus } from "@prisma/client";
+import { getCoachContext, athleteScope } from "@/lib/coach-access";
 
 export default async function CoachAthleteEngagementPage({ params }: PageProps<"/[lang]/coach/athletes/[id]/engagement">) {
   const { lang, id } = await params;
   if (!hasLocale(lang)) notFound();
   const session = await auth();
-  const coach = await prisma.coachProfile.findUnique({ where: { userId: session!.user.id } });
-  if (!coach) notFound();
+  const ctx = await getCoachContext(session);
+  if (!ctx.coachProfile) notFound();
 
-  const athlete = await prisma.athlete.findFirst({ where: { id, coachProfileId: coach.id } });
+  const athlete = await prisma.athlete.findFirst({ where: { id, ...athleteScope(ctx) } });
   if (!athlete) notFound();
 
   const [photos, measurements, checkIns, habits, habitLogs, nutrition] = await Promise.all([

@@ -6,7 +6,7 @@ import { getDictionary, hasLocale } from "../../dictionaries";
 import { Card, Pill, Button } from "@/components/ui/Card";
 import { isJorge } from "@/lib/jorge";
 import MovementVideoPreview from "@/components/MovementVideoPreview";
-import { rerollMovementVideo, toggleMovementLock, setMovementVideoUrl, clearMovementVideo, createMovement, deleteMovement } from "./actions";
+import { rerollMovementVideo, toggleMovementLock, setMovementVideoUrl, clearMovementVideo, createMovement, deleteMovement, createCoachMovement, deleteCoachMovement } from "./actions";
 
 const PAGE_SIZE = 30;
 
@@ -15,10 +15,23 @@ export default async function MovementsAdmin({ params, searchParams }: PageProps
   if (!hasLocale(lang)) notFound();
   const session = await auth();
   if (!session?.user) redirect(`/${lang}/login`);
-  if (!isJorge(session)) notFound();
+  const admin = isJorge(session);
 
   const dict = await getDictionary(lang);
   const sp = await searchParams;
+
+  // Non-admin coaches get a read-only view of the shared library plus their
+  // own movements (which they can add with a name + optional YouTube link).
+  // They can never edit or delete movements in the shared/global library.
+  if (!admin) {
+    return (
+      <CoachOwnMovementsView
+        lang={lang}
+        userId={session.user.id}
+        q={typeof sp?.q === "string" ? sp.q.trim() : ""}
+      />
+    );
+  }
   const q = typeof sp?.q === "string" ? sp.q.trim() : "";
   const onlyMissing = sp?.missing === "1";
   const onlyLocked = sp?.locked === "1";
@@ -378,6 +391,121 @@ export default async function MovementsAdmin({ params, searchParams }: PageProps
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+// ────────────────────────────────────────────────────────────
+// Non-admin coach view: read-only shared library + the coach's own movements.
+// ────────────────────────────────────────────────────────────
+
+async function CoachOwnMovementsView({ lang, userId, q }: { lang: string; userId: string; q: string }) {
+  const coach = await prisma.coachProfile.findUnique({ where: { userId }, select: { id: true } });
+  if (!coach) notFound();
+
+  const [myMovements, globalMovements] = await Promise.all([
+    prisma.coachMovement.findMany({
+      where: { coachProfileId: coach.id, isActive: true },
+      orderBy: { nameEn: "asc" },
+    }),
+    prisma.movement.findMany({
+      where: {
+        isActive: true,
+        ...(q
+          ? {
+              OR: [
+                { nameEn: { contains: q, mode: "insensitive" as const } },
+                { nameEs: { contains: q, mode: "insensitive" as const } },
+                { category: { contains: q, mode: "insensitive" as const } },
+              ],
+            }
+          : {}),
+      },
+      orderBy: [{ category: "asc" }, { nameEn: "asc" }],
+      take: 200,
+    }),
+  ]);
+
+  return (
+    <div className="space-y-6">
+      <header>
+        <h1 className="text-3xl font-bold">Movements</h1>
+        <p className="text-sm text-[var(--ink-muted)] mt-1">
+          Browse the shared library (read-only) and add your own movements with a demo video.
+        </p>
+      </header>
+
+      {/* Add your own */}
+      <Card padded className="bg-[var(--surface-2)]">
+        <h2 className="text-lg font-semibold mb-1">Add your own movement</h2>
+        <p className="text-xs text-[var(--ink-muted)] mb-4">
+          Type the movement name and, if you like, paste a YouTube link. It becomes available when you build programs.
+        </p>
+        <form action={createCoachMovement} className="grid gap-3 sm:grid-cols-[1fr_1fr_auto]">
+          <input
+            type="text"
+            name="nameEn"
+            placeholder="Movement name"
+            required
+            className="rounded-xl border border-[var(--border)] bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-soft)] focus:border-[var(--primary)]"
+          />
+          <input
+            type="url"
+            name="videoUrl"
+            placeholder="https://youtu.be/… (optional)"
+            className="rounded-xl border border-[var(--border)] bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-soft)] focus:border-[var(--primary)]"
+          />
+          <Button type="submit">Add</Button>
+        </form>
+      </Card>
+
+      {/* My movements */}
+      <section className="space-y-3">
+        <h2 className="text-lg font-semibold">Your movements ({myMovements.length})</h2>
+        {myMovements.length === 0 ? (
+          <p className="text-sm text-[var(--ink-muted)]">None yet — add your first above.</p>
+        ) : (
+          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {myMovements.map((m) => (
+              <li key={m.id} className="rounded-xl border border-[var(--border)] bg-white p-3 space-y-2">
+                <div className="flex items-start justify-between gap-2">
+                  <span className="font-medium text-sm">{m.nameEn}</span>
+                  <form action={deleteCoachMovement}>
+                    <input type="hidden" name="id" value={m.id} />
+                    <button type="submit" title="Delete" className="text-xs text-[var(--ink-subtle)] hover:text-[var(--danger)]">✕</button>
+                  </form>
+                </div>
+                {m.videoUrl && <MovementVideoPreview url={m.videoUrl} name={m.nameEn} ctaLabel="Demo" compact />}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      {/* Shared library — read only */}
+      <section className="space-y-3">
+        <div className="flex items-baseline justify-between gap-2 flex-wrap">
+          <h2 className="text-lg font-semibold">Shared library</h2>
+          <form method="GET" className="flex gap-2">
+            <input
+              name="q"
+              defaultValue={q}
+              placeholder="Search…"
+              className="rounded-xl border border-[var(--border)] bg-white px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-soft)] focus:border-[var(--primary)]"
+            />
+            <Button type="submit">Search</Button>
+            {q && <Link href={`/${lang}/coach/movements`} className="text-sm text-[var(--ink-muted)] hover:underline self-center">Reset</Link>}
+          </form>
+        </div>
+        <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {globalMovements.map((m) => (
+            <li key={m.id} className="rounded-lg border border-[var(--border)] bg-white px-3 py-2 flex items-center justify-between gap-2">
+              <span className="text-sm">{lang === "es" ? (m.nameEs ?? m.nameEn) : m.nameEn}</span>
+              {m.category && <Pill color="soft">{m.category}</Pill>}
+            </li>
+          ))}
+        </ul>
+      </section>
     </div>
   );
 }

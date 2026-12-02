@@ -184,3 +184,49 @@ export async function deleteMovement(movementId: string): Promise<{ ok: boolean;
   revalidatePath(`/`, "layout");
   return { ok: true };
 }
+
+// ────────────────────────────────────────────────────────────
+// Per-coach movements (CoachMovement). Available to EVERY coach — they can't
+// edit the shared/global library, but they can add their own named movements
+// (optionally with a YouTube link) so they show up when building programs.
+// ────────────────────────────────────────────────────────────
+
+/** Add a movement to the calling coach's own library. */
+export async function createCoachMovement(formData: FormData): Promise<void> {
+  const session = await auth();
+  if (!session?.user?.id) return;
+  const coach = await prisma.coachProfile.findUnique({ where: { userId: session.user.id }, select: { id: true } });
+  if (!coach) return;
+
+  const nameEn = String(formData.get("nameEn") ?? "").trim();
+  if (!nameEn) return;
+  const videoUrl = String(formData.get("videoUrl") ?? "").trim() || null;
+
+  // Unique snake_case code within this coach's library.
+  const base = nameEn.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 40) || "movement";
+  let code = base;
+  let suffix = 0;
+  while (await prisma.coachMovement.findFirst({ where: { coachProfileId: coach.id, code } })) {
+    suffix += 1;
+    code = `${base}_${suffix}`;
+  }
+
+  await prisma.coachMovement.create({
+    data: { coachProfileId: coach.id, code, nameEn, videoUrl },
+  });
+  revalidatePath(`/`, "layout");
+}
+
+/** Delete one of the calling coach's own movements (never another coach's). */
+export async function deleteCoachMovement(formData: FormData): Promise<void> {
+  const session = await auth();
+  if (!session?.user?.id) return;
+  const coach = await prisma.coachProfile.findUnique({ where: { userId: session.user.id }, select: { id: true } });
+  if (!coach) return;
+
+  const id = String(formData.get("id") ?? "");
+  if (!id) return;
+  // Scope the delete to the caller's own library so one coach can't remove another's.
+  await prisma.coachMovement.deleteMany({ where: { id, coachProfileId: coach.id } });
+  revalidatePath(`/`, "layout");
+}

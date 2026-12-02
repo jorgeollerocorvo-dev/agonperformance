@@ -4,19 +4,21 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import type { AthleteStatus } from "@prisma/client";
+import { getCoachContext, athleteScope } from "@/lib/coach-access";
 
 /**
  * Coach-side actions for the per-athlete engagement panel. Every action
- * verifies the athlete belongs to the calling coach before mutating.
+ * verifies the athlete is one the caller may manage (own roster, or Jorge as
+ * admin) before mutating.
  */
 async function assertOwnsAthlete(athleteId: string) {
   const session = await auth();
   if (!session?.user?.id) throw new Error("Not authenticated");
-  const coach = await prisma.coachProfile.findUnique({ where: { userId: session.user.id } });
-  if (!coach) throw new Error("Coach profile missing");
-  const athlete = await prisma.athlete.findFirst({ where: { id: athleteId, coachProfileId: coach.id } });
+  const ctx = await getCoachContext(session);
+  if (!ctx.coachProfile) throw new Error("Coach profile missing");
+  const athlete = await prisma.athlete.findFirst({ where: { id: athleteId, ...athleteScope(ctx) } });
   if (!athlete) throw new Error("Athlete not owned by you");
-  return { coach, athlete };
+  return { coach: ctx.coachProfile, athlete, userId: session.user.id };
 }
 
 export async function createHabit(formData: FormData) {
@@ -62,7 +64,7 @@ export async function updateAthleteStatus(formData: FormData) {
  */
 export async function upsertNutritionPlan(formData: FormData) {
   const athleteId = String(formData.get("athleteId") ?? "");
-  const { coach } = await assertOwnsAthlete(athleteId);
+  const { userId } = await assertOwnsAthlete(athleteId);
   const num = (name: string): number | null => {
     const v = String(formData.get(name) ?? "").trim();
     if (!v) return null;
@@ -83,7 +85,7 @@ export async function upsertNutritionPlan(formData: FormData) {
     supplements: str("supplements"),
     restrictions: str("restrictions"),
     notes: str("notes"),
-    updatedByUserId: coach.userId,
+    updatedByUserId: userId,
   };
   await prisma.nutritionPlan.upsert({
     where: { athleteId },

@@ -35,9 +35,9 @@ export default async function CoachLayout({
     { href: `/${lang}/coach/athletes`, label: dict.nav.athletes },
     { href: `/${lang}/coach/programs`, label: dict.nav.programs },
     ...(showImport ? [{ href: `/${lang}/coach/import`, label: dict.nav.import ?? "Import" }] : []),
+    { href: `/${lang}/coach/movements`, label: dict.nav.movements ?? "Movements" },
     ...(showLeads ? [{ href: `/${lang}/coach/leads`, label: dict.nav.leads ?? "Leads", highlight: true }] : []),
     ...(showLeads ? [{ href: `/${lang}/coach/consultations`, label: "Consultations", highlight: true }] : []),
-    ...(showLeads ? [{ href: `/${lang}/coach/movements`, label: dict.nav.movements ?? "Movements", highlight: true }] : []),
     ...(showLeads ? [{ href: `/${lang}/admin/coaches`, label: "Coaches Area", highlight: true }] : []),
     ...(showLeads ? [{ href: `/${lang}/admin/catalog`, label: "🛍️ Catalog", highlight: true }] : []),
     ...(showLeads ? [{ href: `/${lang}/coach/marketing`, label: "📣 Marketing", highlight: true }, { href: `/${lang}/admin/ai-studio`, label: "AGON AI HQ", highlight: true }] : []),
@@ -64,6 +64,9 @@ export default async function CoachLayout({
             <Link href={`/${lang}/coach/athletes`} className={navLink}>{dict.nav.athletes}</Link>
             <Link href={`/${lang}/coach/programs`} className={navLink}>{dict.nav.programs}</Link>
             {showImport && <Link href={`/${lang}/coach/import`} className={navLink}>{dict.nav.import ?? "Import"}</Link>}
+            <Link href={`/${lang}/coach/movements`} className={navLink}>
+              {dict.nav.movements ?? "Movements"}
+            </Link>
             {showLeads && (
               <Link href={`/${lang}/coach/leads`} className={`${navLink} text-[var(--primary)]`}>
                 {dict.nav.leads ?? "Leads"}
@@ -72,11 +75,6 @@ export default async function CoachLayout({
             {showLeads && (
               <Link href={`/${lang}/coach/consultations`} className={`${navLink} text-[var(--primary)]`}>
                 Consultations
-              </Link>
-            )}
-            {showLeads && (
-              <Link href={`/${lang}/coach/movements`} className={`${navLink} text-[var(--primary)]`}>
-                {dict.nav.movements ?? "Movements"}
               </Link>
             )}
             {showLeads && (

@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
+import { getCoachContext, athleteScope } from "@/lib/coach-access";
 import { extractText } from "@/lib/parse-document";
 import { parseProgramWithAI, bestYoutubeUrl, type ParsedProgram } from "@/lib/ai-parse-program";
 import { aiImportEnabled } from "@/lib/features";
@@ -18,7 +19,8 @@ export async function importAndCreateProgram(formData: FormData): Promise<{ erro
     console.log("[import] unauthorized");
     return { error: "unauthorized" };
   }
-  const coach = await prisma.coachProfile.findUnique({ where: { userId: session.user.id } });
+  const ctx = await getCoachContext(session);
+  const coach = ctx.coachProfile;
   if (!coach) { console.log("[import] no coach profile"); return { error: "no coach profile" }; }
 
   const file = formData.get("file") as File | null;
@@ -33,7 +35,7 @@ export async function importAndCreateProgram(formData: FormData): Promise<{ erro
     return { error: "Pick a file to upload or paste your program text" };
   }
 
-  const athlete = await prisma.athlete.findFirst({ where: { id: athleteId, coachProfileId: coach.id } });
+  const athlete = await prisma.athlete.findFirst({ where: { id: athleteId, ...athleteScope(ctx) } });
   if (!athlete) { console.log(`[import] athlete not found id=${athleteId} coach=${coach.id}`); return { error: "Athlete not found" }; }
 
   let rawText: string;
@@ -191,11 +193,11 @@ export async function regenerateProgramFromDocument(programId: string): Promise<
   }
   const session = await auth();
   if (!session?.user || !session.user.roles?.includes("COACH")) return { error: "unauthorized" };
-  const coach = await prisma.coachProfile.findUnique({ where: { userId: session.user.id } });
-  if (!coach) return { error: "no coach profile" };
+  const ctx = await getCoachContext(session);
+  if (!ctx.coachProfile) return { error: "no coach profile" };
 
   const program = await prisma.program.findFirst({
-    where: { id: programId, athlete: { coachProfileId: coach.id } },
+    where: { id: programId, athlete: { ...athleteScope(ctx) } },
     include: { documents: { orderBy: { createdAt: "desc" }, take: 1 } },
   });
   if (!program) return { error: "Program not found" };

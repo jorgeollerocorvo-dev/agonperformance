@@ -8,6 +8,7 @@ import { generateProgramFromBrief, type ProgramBrief } from "@/lib/ai-generate-p
 import { aiProgramGenEnabled } from "@/lib/features";
 import { movementYoutubeSearchUrl } from "@/lib/ai-parse-program";
 import { isJorge } from "@/lib/jorge";
+import { getCoachContext, athleteScope } from "@/lib/coach-access";
 import { extractText } from "@/lib/parse-document";
 import { resolveLibraryMovements, listLibraryMovementNames } from "@/lib/movement-resolver";
 
@@ -71,8 +72,8 @@ export async function generateAndCreateProgram(
     return { error: "AI program generation is disabled. Set AI_PROGRAM_GEN_ENABLED=true and configure at least one AI provider key (GEMINI_API_KEY free is enough)." };
   }
 
-  const coach = await prisma.coachProfile.findUnique({ where: { userId: session.user.id } });
-  if (!coach) return { error: "no coach profile" };
+  const ctx = await getCoachContext(session);
+  if (!ctx.coachProfile) return { error: "no coach profile" };
 
   const athleteId = String(formData.get("athleteId") ?? "");
   const weeks = Math.min(52, Math.max(1, parseInt(String(formData.get("weeks") ?? "4"), 10) || 4));
@@ -87,7 +88,7 @@ export async function generateAndCreateProgram(
   if (!athleteId) return { error: "Pick an athlete" };
   if (needs.length < 5) return { error: "Describe what this program should focus on (a sentence is enough)" };
 
-  const athlete = await prisma.athlete.findFirst({ where: { id: athleteId, coachProfileId: coach.id } });
+  const athlete = await prisma.athlete.findFirst({ where: { id: athleteId, ...athleteScope(ctx) } });
   if (!athlete) return { error: "Athlete not found" };
 
   // Collect optional reference materials: uploaded files (PDF/Word/Excel/text/etc.)

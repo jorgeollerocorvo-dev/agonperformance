@@ -269,10 +269,21 @@ export async function reassignAthleteToCoach(formData: FormData) {
     redirect(`/${lang}/admin/coaches/${targetCoachProfileId}?reassignNoop=1`);
   }
 
-  await prisma.athlete.update({
-    where: { id: athleteId },
-    data: { coachProfileId: targetCoachProfileId },
-  });
+  // Move the athlete AND give them a fresh client number in the target coach's
+  // roster. Without renumbering, the @@unique([coachProfileId, clientNumber])
+  // constraint would throw whenever the target already has that number.
+  await prisma.$transaction(async (tx) => {
+    const maxRow = await tx.athlete.findFirst({
+      where: { coachProfileId: targetCoachProfileId, clientNumber: { not: null } },
+      orderBy: { clientNumber: "desc" },
+      select: { clientNumber: true },
+    });
+    const clientNumber = (maxRow?.clientNumber ?? 0) + 1;
+    await tx.athlete.update({
+      where: { id: athleteId },
+      data: { coachProfileId: targetCoachProfileId, clientNumber },
+    });
+  }, { timeout: 15_000, maxWait: 5_000 });
 
   const targetName = target.user.displayName ?? target.user.fullName ?? "coach";
   redirect(

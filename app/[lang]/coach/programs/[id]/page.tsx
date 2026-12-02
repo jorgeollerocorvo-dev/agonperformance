@@ -11,6 +11,7 @@ import { Card } from "@/components/ui/Card";
 import { regenerateProgramFromDocument } from "../../import/actions";
 import { generateAIProgressionWeek, deleteProgramWeek, restoreProgramWeek, purgeDeletedWeek } from "./actions";
 import { aiProgramGenEnabled } from "@/lib/features";
+import { getCoachContext, programScope } from "@/lib/coach-access";
 import DeleteWeekButton from "@/components/DeleteWeekButton";
 
 export default async function ProgramDetail({ params, searchParams }: PageProps<"/[lang]/coach/programs/[id]">) {
@@ -23,10 +24,13 @@ export default async function ProgramDetail({ params, searchParams }: PageProps<
   const coachProfile = await prisma.coachProfile.findUnique({ where: { userId: session.user.id } });
   if (!coachProfile) notFound();
 
+  // Jorge (admin) may open any coach's program; others are scoped to their own.
+  const ctx = await getCoachContext(session);
+
   const program = await prisma.program.findFirst({
     where: {
       OR: [{ id }, { programKey: id }],
-      athlete: { coachProfileId: coachProfile.id },
+      ...programScope(ctx),
     },
     include: {
       athlete: true,

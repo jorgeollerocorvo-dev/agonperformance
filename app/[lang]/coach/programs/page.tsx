@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { getDictionary, hasLocale } from "../../dictionaries";
 import { Card, Button } from "@/components/ui/Card";
 import { isJorge } from "@/lib/jorge";
+import { getCoachContext, programScope } from "@/lib/coach-access";
 
 export default async function ProgramsPage({ params }: PageProps<"/[lang]/coach/programs">) {
   const { lang } = await params;
@@ -12,9 +13,12 @@ export default async function ProgramsPage({ params }: PageProps<"/[lang]/coach/
   const dict = await getDictionary(lang);
   const session = await auth();
   const coachProfile = await prisma.coachProfile.findUnique({ where: { userId: session!.user.id } });
+  if (!coachProfile) notFound();
 
+  // Jorge (admin) sees every coach's programs; others see only their own.
+  const ctx = await getCoachContext(session);
   const programs = await prisma.program.findMany({
-    where: { athlete: { coachProfileId: coachProfile!.id } },
+    where: { ...programScope(ctx) },
     include: { athlete: true, _count: { select: { weeks: true } } },
     orderBy: { startDate: "desc" },
   });

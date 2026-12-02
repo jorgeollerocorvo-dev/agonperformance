@@ -6,16 +6,17 @@ import { hasLocale } from "../../../../dictionaries";
 import { Card } from "@/components/ui/Card";
 import EvolutionChart from "@/components/EvolutionChart";
 import { loadAthleteEvolution } from "@/lib/athlete-evolution";
+import { getCoachContext, athleteScope } from "@/lib/coach-access";
 
 export default async function AthleteEvolutionPage({ params }: PageProps<"/[lang]/coach/athletes/[id]/evolution">) {
   const { lang, id } = await params;
   if (!hasLocale(lang)) notFound();
   const session = await auth();
-  const coach = await prisma.coachProfile.findUnique({ where: { userId: session!.user.id } });
-  if (!coach) notFound();
+  const ctx = await getCoachContext(session);
+  if (!ctx.coachProfile) notFound();
 
   const athlete = await prisma.athlete.findFirst({
-    where: { id, coachProfileId: coach.id },
+    where: { id, ...athleteScope(ctx) },
     select: { id: true, fullName: true },
   });
   if (!athlete) notFound();
