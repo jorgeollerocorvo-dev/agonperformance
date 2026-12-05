@@ -7,7 +7,7 @@ import HomeLink from "@/components/HomeLink";
 import { isJorge } from "@/lib/jorge";
 import { aiImportEnabled } from "@/lib/features";
 import { getCoachContext } from "@/lib/coach-access";
-import { loadNotificationTimestamps } from "@/lib/coach-notifications";
+import { loadNotificationSummaries, type NotificationSummary } from "@/lib/coach-notifications";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import MobileMenu, { type MobileMenuItem } from "@/components/MobileMenu";
 import AccountLogoutButton from "@/components/AccountLogoutButton";
@@ -35,11 +35,11 @@ export default async function CoachLayout({
   // Scoped to the caller (admin sees all, coach sees their own roster). Guarded
   // so a feed error can never take down the whole coach layout.
   const notifCtx = await getCoachContext(session);
-  let notifTimestamps: string[] = [];
+  let notifSummaries: NotificationSummary[] = [];
   try {
-    notifTimestamps = await loadNotificationTimestamps(notifCtx);
+    notifSummaries = await loadNotificationSummaries(notifCtx);
   } catch {
-    notifTimestamps = [];
+    notifSummaries = [];
   }
 
   const navLink = "px-3 py-1.5 rounded-full text-sm text-[var(--ink-muted)] hover:text-[var(--ink)] hover:bg-[var(--surface-2)]";
@@ -113,7 +113,7 @@ export default async function CoachLayout({
           </nav>
 
           <div className="ml-auto flex items-center gap-2">
-            <NotificationBell href={`/${lang}/coach/notifications`} timestamps={notifTimestamps} />
+            <NotificationBell fullHref={`/${lang}/coach/notifications`} summaries={notifSummaries} />
             <LanguageSwitcher current={lang} compact />
             <div className="hidden sm:block">
               <AccountLogoutButton lang={lang} compact />

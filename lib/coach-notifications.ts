@@ -65,6 +65,80 @@ export async function loadNotificationTimestamps(ctx: CoachContext, take = 50): 
   return rows.map((r) => r.completedAt.toISOString());
 }
 
+export type NotificationSummary = {
+  id: string;
+  athleteId: string;
+  athleteName: string;
+  clientNumber: number | null;
+  ownerCoachName: string | null;
+  programId: string;
+  day: string | null;
+  date: string;
+  completedAt: string;
+  /** How many movements had logged values (0 = just marked "done"). */
+  loggedCount: number;
+  intensityFeedback: number | null;
+  hasReview: boolean;
+};
+
+/**
+ * Reduced feed for the bell's dropdown — who / what / when, no per-movement
+ * detail. Lighter than the full loader (no block/movement joins): it reads the
+ * actuals JSON directly and just counts logged movements.
+ */
+export async function loadNotificationSummaries(ctx: CoachContext, take = 8): Promise<NotificationSummary[]> {
+  const rows = await prisma.sessionLog.findMany({
+    where: sessionLogScope(ctx),
+    orderBy: { completedAt: "desc" },
+    take,
+    select: {
+      id: true,
+      completedAt: true,
+      actuals: true,
+      intensityFeedback: true,
+      intensityReview: true,
+      athlete: {
+        select: {
+          id: true,
+          fullName: true,
+          clientNumber: true,
+          coachProfile: { select: { user: { select: { displayName: true, fullName: true } } } },
+        },
+      },
+      programSession: {
+        select: {
+          day: true,
+          date: true,
+          programWeek: { select: { program: { select: { id: true } } } },
+        },
+      },
+    },
+  });
+
+  return rows.map((r) => {
+    const actuals = (r.actuals ?? {}) as Record<string, LoggedMovement>;
+    let loggedCount = 0;
+    for (const v of Object.values(actuals)) {
+      if (v && (v.load || v.reps || v.time || v.notes)) loggedCount++;
+    }
+    const owner = r.athlete.coachProfile?.user;
+    return {
+      id: r.id,
+      athleteId: r.athlete.id,
+      athleteName: r.athlete.fullName,
+      clientNumber: r.athlete.clientNumber,
+      ownerCoachName: owner?.displayName ?? owner?.fullName ?? null,
+      programId: r.programSession.programWeek.program.id,
+      day: r.programSession.day,
+      date: r.programSession.date.toISOString().slice(0, 10),
+      completedAt: r.completedAt.toISOString(),
+      loggedCount,
+      intensityFeedback: r.intensityFeedback,
+      hasReview: !!r.intensityReview,
+    };
+  });
+}
+
 /**
  * The full feed with per-movement logged values, for the notifications page.
  */
