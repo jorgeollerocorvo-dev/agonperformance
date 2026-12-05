@@ -4,7 +4,7 @@ A rolling summary of what was built and decided across the long Claude Code
 sessions, so the state is portable: clone the repo on any device, read this
 file, resume. Append new sessions at the top; keep older entries for context.
 
-Last updated: 2026-12-01
+Last updated: 2026-12-05
 
 ## Where to look first
 
@@ -15,6 +15,91 @@ Last updated: 2026-12-01
 | How do I move hosting to Vercel? | `MIGRATION.md` |
 | What's the competitor + design-tool audit? | `reports/Agon Performance app audit 2026.md` |
 | What's the status of each marketing play? | `/en/coach/marketing` (Jorge-only in-app) |
+
+## 2026-12-02 → 2026-12-05 · Multi-coach, notifications, WhatsApp shelved
+
+> This entry reflects the CURRENT truth and supersedes older entries where they
+> conflict (notably: WhatsApp is now hidden, and Railway deploys fine — it is
+> NOT in degraded mode).
+
+### Multi-coach access control (`lib/coach-access.ts`)
+- Jorge (`jorge.ollero.corvo@gmail.com`) is admin → sees/edits EVERY coach's
+  clients, programs and the global movement library.
+- Any other coach is scoped to their own roster via `getCoachContext` +
+  `athleteScope` / `programScope` where-fragments. Admin → `{}`, coach →
+  `{ coachProfileId }`. Applied across ~11 athlete/program files + actions.
+- Coaches create their own clients (email can be fake, password = phone),
+  auto-numbered per roster. Movements: read-only global library + add their own
+  `CoachMovement` (name + optional YouTube link) via `coach/movements/actions.ts`.
+- Jorge-only nav: Coaches Area (create coaches — `admin/coaches`), Catalog,
+  Marketing, AI HQ, Leads, Consultations.
+- Reassign a client to another coach renumbers `clientNumber` in the target
+  roster to avoid the `@@unique([coachProfileId, clientNumber])` collision.
+
+### Athlete detail page — no more forced redirect
+- Opening an athlete with an `activeProgramId` used to auto-redirect to the
+  program builder, hiding the Perfil / Acceso cliente tabs. Fixed: lands on the
+  profile; header has a one-click **Abrir programa** button instead.
+
+### Coach notification center (NEW)
+- Bell in the coach header (`components/NotificationBell.tsx`, line-style SVG
+  using `--ink`/`--primary` tokens) + `/coach/notifications` page.
+- **1 click → compact dropdown** (quick/reduced view, marks seen); **2nd click
+  / "Ver todas" / a row → full page** with expanded per-movement detail.
+- Engine `lib/coach-notifications.ts`: `loadNotificationSummaries` (light, for
+  the dropdown/badge) + `loadCoachNotifications` (full, with blocks/movements).
+  DERIVED from SessionLog (single source of truth), scoped per coach (admin sees
+  all). Unread = per-device `localStorage` marker (`agon:notifs:lastSeen`).
+- This also fixed "coach can't see client results": the program builder loads
+  SessionLog but never renders actuals — the feed surfaces them directly.
+
+### Durability (hard rule: never lose logged data)
+- `saveActuals` (`app/[lang]/athlete/session/[id]/actions.ts`) now MERGES into
+  `SessionLog.actuals` instead of replacing it, so a partial/stale/second-device
+  submit can never wipe earlier entries. Reinforces STANDARDS #1.
+
+### Client workout view (earlier this stretch)
+- `components/SessionWorkout.tsx`: one card per exercise, inline weight/reps/time
+  log, small tap-to-expand demo video, PR detection + confetti. Replaces the old
+  split (big video cards + separate actuals form).
+- Coach builder (`ProgramBuilder.tsx`) autosaves every 30s (interval, no
+  `router.refresh()` per keystroke) + flush on unload — fixes keyboard lag and
+  video reloads.
+
+### WhatsApp SHELVED (hidden, no code deleted)
+- `whatsappEnabled()` flag in `lib/features.ts`, **OFF by default**. Set
+  `WHATSAPP_ENABLED=true` (or flip the default) to restore everything.
+- Gates every WhatsApp UI entry: coach + athlete nav (desktop/mobile), coach
+  dashboard stat/button, `/coach/whatsapp` (→ notFound), `/athlete/talk` +
+  `/messages` (→ bounce to home), public coach-profile contact CTA.
+- Untouched: pages, `lib/whatsapp*`, `/api/whatsapp/webhook`.
+
+### Deploy / verify
+- Railway auto-deploys from GitHub `main`. Working branch this stretch:
+  `feat/nature-diet-demo` (fast-forwarded to main each push).
+- No local dev server here (cloud-native: no `DATABASE_URL` locally). Verify a
+  deploy by the asset-signature change on `/en/login`:
+  `curl -s .../en/login | grep -oE '/_next/static/[^"]+\.(js|css)' | sort | md5`.
+
+### Demo account (Nature Diet)
+- Client `demo@agonperformance.com` is owned by Jorge's CoachProfile. Seed:
+  `scripts/seed_nature_diet_demo.ts` (idempotent, resets the week's dates;
+  password is passed via argv, never committed).
+- Re-seed from any device:
+  `railway run npx tsx scripts/seed_nature_diet_demo.ts <email> <password> <YYYY-MM-DD>`
+  (needs `railway login` first).
+
+### Pending / next-step punch list (this stretch)
+1. **Records per movement** (bench, squat, 5×…) surfaced for coach AND client —
+   `lib/athlete-evolution.ts` already computes per-movement bests; needs a
+   clearer UI (TrueCoach's PR/history graphs are its weak point per reviews).
+2. **Jorge-only hub** — "Coaches Area" already creates coaches; make it also
+   create clients / a clearer admin home.
+3. **Clarify "catalog"** the user mentioned (unify emoji icons → line style? the
+   admin Catalog page? the movements catalog?) and decide whether clients/
+   athletes also get a notification bell (for coach edits/comments).
+4. **Demo re-seed** — needs `railway login`; refresh dates to today + set a
+   known password for recording the promo video.
 
 ## 2026-11 → 2026-12 · Work completed
 
