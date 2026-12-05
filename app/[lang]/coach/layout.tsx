@@ -6,9 +6,12 @@ import { getDictionary, hasLocale } from "../dictionaries";
 import HomeLink from "@/components/HomeLink";
 import { isJorge } from "@/lib/jorge";
 import { aiImportEnabled } from "@/lib/features";
+import { getCoachContext } from "@/lib/coach-access";
+import { loadNotificationTimestamps } from "@/lib/coach-notifications";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import MobileMenu, { type MobileMenuItem } from "@/components/MobileMenu";
 import AccountLogoutButton from "@/components/AccountLogoutButton";
+import NotificationBell from "@/components/NotificationBell";
 
 export default async function CoachLayout({
   children,
@@ -28,10 +31,22 @@ export default async function CoachLayout({
   const showLeads = isJorge(session);
   const showImport = aiImportEnabled();
 
+  // Notification bell: recent client-activity timestamps for the unread badge.
+  // Scoped to the caller (admin sees all, coach sees their own roster). Guarded
+  // so a feed error can never take down the whole coach layout.
+  const notifCtx = await getCoachContext(session);
+  let notifTimestamps: string[] = [];
+  try {
+    notifTimestamps = await loadNotificationTimestamps(notifCtx);
+  } catch {
+    notifTimestamps = [];
+  }
+
   const navLink = "px-3 py-1.5 rounded-full text-sm text-[var(--ink-muted)] hover:text-[var(--ink)] hover:bg-[var(--surface-2)]";
 
   const items: MobileMenuItem[] = [
     { href: `/${lang}/coach`, label: dict.coach.dashboard },
+    { href: `/${lang}/coach/notifications`, label: "🔔 Notificaciones" },
     { href: `/${lang}/coach/athletes`, label: dict.nav.athletes },
     { href: `/${lang}/coach/programs`, label: dict.nav.programs },
     ...(showImport ? [{ href: `/${lang}/coach/import`, label: dict.nav.import ?? "Import" }] : []),
@@ -98,6 +113,7 @@ export default async function CoachLayout({
           </nav>
 
           <div className="ml-auto flex items-center gap-2">
+            <NotificationBell href={`/${lang}/coach/notifications`} timestamps={notifTimestamps} />
             <LanguageSwitcher current={lang} compact />
             <div className="hidden sm:block">
               <AccountLogoutButton lang={lang} compact />

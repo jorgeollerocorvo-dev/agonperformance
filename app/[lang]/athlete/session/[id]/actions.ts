@@ -128,17 +128,28 @@ export async function saveActuals(formData: FormData) {
       actuals[mid] = { ...(actuals[mid] ?? {}), [field]: str };
     }
 
+    // Durability (hard rule: never lose logged data). MERGE with whatever is
+    // already stored instead of replacing it. A partial, stale, or second-device
+    // submit must never wipe earlier entries — it can only add a movement or
+    // overwrite one field with a new non-empty value. Empty fields were already
+    // skipped above, so a blank input never clobbers a saved number.
+    const existing = (programSession.sessionLog?.actuals ?? {}) as typeof actuals;
+    const merged: typeof actuals = { ...existing };
+    for (const [mid, fields] of Object.entries(actuals)) {
+      merged[mid] = { ...(existing[mid] ?? {}), ...fields };
+    }
+
     if (programSession.sessionLog) {
       await prisma.sessionLog.update({
         where: { id: programSession.sessionLog.id },
-        data: { actuals, completedAt: programSession.sessionLog.completedAt ?? new Date() },
+        data: { actuals: merged, completedAt: programSession.sessionLog.completedAt ?? new Date() },
       });
     } else {
       await prisma.sessionLog.create({
         data: {
           programSessionId: sessionId,
           athleteId,
-          actuals,
+          actuals: merged,
           completedAt: new Date(),
         },
       });
