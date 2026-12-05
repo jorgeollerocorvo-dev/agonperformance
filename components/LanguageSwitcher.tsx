@@ -55,7 +55,7 @@ export default function LanguageSwitcher({ current, compact = false }: { current
         <span className="text-xs text-[var(--ink-subtle)]">{current.toUpperCase()}</span>
       </button>
       {open && (
-        <div className="absolute right-0 top-full mt-1 rounded-xl border border-[var(--border)] bg-white shadow-[var(--shadow-md)] overflow-hidden z-40 min-w-40">
+        <div className="absolute end-0 top-full mt-1 rounded-xl border border-[var(--border)] bg-white shadow-[var(--shadow-md)] overflow-hidden z-40 min-w-40">
           {OPTIONS.map((o) => (
             <button
               key={o.code}

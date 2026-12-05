@@ -59,7 +59,7 @@ export default async function TestimonialsSection({ lang }: { lang: string }) {
 
                 {primary && (
                   <blockquote
-                    className={`text-[var(--ink)] text-base leading-relaxed mb-3 ${isPrimaryArabic ? "text-right" : ""}`}
+                    className={`text-[var(--ink)] text-base leading-relaxed mb-3 ${isPrimaryArabic ? "text-end" : ""}`}
                     dir={isPrimaryArabic ? "rtl" : "ltr"}
                   >
                     &ldquo;{primary}&rdquo;
@@ -67,7 +67,7 @@ export default async function TestimonialsSection({ lang }: { lang: string }) {
                 )}
 
                 {showArabicSubtext && t.quoteAr && (
-                  <div className="text-sm text-[var(--ink-muted)] italic mt-1 text-right border-t border-[var(--border)] pt-2" dir="rtl">
+                  <div className="text-sm text-[var(--ink-muted)] italic mt-1 text-start border-t border-[var(--border)] pt-2" dir="rtl">
                     &ldquo;{t.quoteAr}&rdquo;
                   </div>
                 )}
@@ -79,7 +79,7 @@ export default async function TestimonialsSection({ lang }: { lang: string }) {
 
                 <div className="mt-auto pt-3 border-t border-[var(--border)] text-xs text-[var(--ink-muted)]">
                   {t.clientName && <span className="font-semibold text-[var(--ink)]">{t.clientName}</span>}
-                  {t.clientRole && <span className="ml-2">· {t.clientRole}</span>}
+                  {t.clientRole && <span className="ms-2">· {t.clientRole}</span>}
                   {t.clientCity && <div className="mt-0.5">📍 {t.clientCity}</div>}
                 </div>
               </div>

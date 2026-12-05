@@ -99,7 +99,7 @@ export default function MovementVideoPreview({
             type="button"
             onClick={() => setPlaying(false)}
             aria-label="Close video"
-            className="absolute top-1 right-1 w-7 h-7 grid place-items-center rounded-full bg-black/70 text-white text-base hover:bg-black"
+            className="absolute top-1 end-1 w-7 h-7 grid place-items-center rounded-full bg-black/70 text-white text-base hover:bg-black"
           >
             ×
           </button>

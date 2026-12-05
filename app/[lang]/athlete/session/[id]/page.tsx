@@ -53,15 +53,29 @@ export default async function SessionDetail({ params, searchParams }: PageProps<
       targets.push({ id: m.id, movementId: m.movementId, name: m.movement?.nameEn ?? m.customName ?? "exercise" });
     }
   }
-  const resolvedMap = await ensureMovementVideoUrls(
-    targets.map((t) => ({ key: t.id, movementId: t.movementId, fallbackName: t.name })),
-  );
+  // Everything below only depends on `s` and `link`, so it runs in parallel
+  // instead of as a chain of round-trips to Neon.
+  const athleteProgram = { programWeek: { program: { athleteId: link.athleteId } } };
+  const [resolvedMap, prior, prevSession, nextSession] = await Promise.all([
+    ensureMovementVideoUrls(
+      targets.map((t) => ({ key: t.id, movementId: t.movementId, fallbackName: t.name })),
+    ),
+    // Standard #4-ish: pre-compute each movement's prior best so PR detection is
+    // instant on save. We use the same evolution loader the charts read from,
+    // so "PR" means what the chart would show — one source of truth.
+    loadAthleteEvolution(link.athleteId),
+    // Previous and next sessions for day navigation.
+    prisma.programSession.findFirst({
+      where: { ...athleteProgram, date: { lt: s.date } },
+      orderBy: { date: "desc" },
+    }),
+    prisma.programSession.findFirst({
+      where: { ...athleteProgram, date: { gt: s.date } },
+      orderBy: { date: "asc" },
+    }),
+  ]);
   for (const [id, url] of resolvedMap) resolvedVideoByMovement.set(id, url);
 
-  // Standard #4-ish: pre-compute each movement's prior best so PR detection is
-  // instant on save. We use the same evolution loader the charts read from,
-  // so "PR" means what the chart would show — one source of truth.
-  const prior = await loadAthleteEvolution(link.athleteId);
   const priorBestByName = new Map<string, number>();
   for (const s of prior) {
     if (s.metric !== "weight" || s.best?.weightKg == null) continue;
@@ -90,23 +104,6 @@ export default async function SessionDetail({ params, searchParams }: PageProps<
     ? `/${lang}/athlete/calendar?month=${s.date.getFullYear()}-${String(s.date.getMonth() + 1).padStart(2, "0")}`
     : `/${lang}/athlete/history`;
   const backLabel = fromCalendar ? (dict.athlete.calendarTitle ?? "Calendar") : dict.nav.history;
-
-  // Find previous and next sessions for day navigation
-  const prevSession = await prisma.programSession.findFirst({
-    where: {
-      programWeek: { program: { athleteId: link.athleteId } },
-      date: { lt: s.date },
-    },
-    orderBy: { date: "desc" },
-  });
-
-  const nextSession = await prisma.programSession.findFirst({
-    where: {
-      programWeek: { program: { athleteId: link.athleteId } },
-      date: { gt: s.date },
-    },
-    orderBy: { date: "asc" },
-  });
 
   // Build the unified workout model: one entry per movement with its localized
   // name, prescription string, resolved demo video, prior best, and coach note.

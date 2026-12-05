@@ -13,7 +13,9 @@ import { getDictionary, hasLocale } from "../dictionaries";
 import HomeLink from "@/components/HomeLink";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import MobileMenu, { type MobileMenuItem } from "@/components/MobileMenu";
-import { whatsappEnabled } from "@/lib/features";
+import { whatsappEnabled, subscriptionRequired } from "@/lib/features";
+import { hasActiveAccess } from "@/lib/access";
+import { isJorge } from "@/lib/jorge";
 
 export default async function AthleteLayout({
   children,
@@ -28,6 +30,9 @@ export default async function AthleteLayout({
     redirect(`/${lang}/login`);
   }
   if (!hasRole(session, "CLIENT")) redirect(`/${lang}/coach`);
+  if (subscriptionRequired() && !isJorge(session) && !(await hasActiveAccess(session.user.id))) {
+    redirect(`/${lang}/pricing?reason=subscription`);
+  }
 
   const dict = await getDictionary(lang);
 
@@ -80,7 +85,7 @@ export default async function AthleteLayout({
             <Link href={`/${lang}/account`} className={navLink}>{dict.nav.account}</Link>
           </nav>
 
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ms-auto flex items-center gap-2">
             <LanguageSwitcher current={lang} compact />
             <form action={async () => { "use server"; await signOut({ redirect: false }); }} className="hidden sm:block">
               <button className="text-sm text-[var(--ink-muted)] hover:text-[var(--ink)] px-3 py-1.5">{dict.nav.logout}</button>

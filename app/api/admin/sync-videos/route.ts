@@ -1,4 +1,5 @@
 import { auth } from "@/auth";
+import { isJorge } from "@/lib/jorge";
 import { prisma } from "@/lib/prisma";
 import { NextResponse } from "next/server";
 
@@ -55,7 +56,7 @@ export async function POST(req: Request): Promise<NextResponse<SyncResult | { er
   const session = await auth();
 
   // Only allow Jorge (the coach)
-  if (!session?.user?.email || !session.user.email.includes("jorge")) {
+  if (!session?.user || !isJorge(session)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 

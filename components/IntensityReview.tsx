@@ -116,7 +116,7 @@ export default function IntensityReview({
               <span className="text-2xl">{emojis[feedback - 1]}</span>
               <span className="font-medium text-[var(--ink)]">{labels[feedback - 1]}</span>
             </div>
-            {review && <p className="text-sm text-[var(--ink-muted)] italic">"{review}"</p>}
+            {review && <p className="text-sm text-[var(--ink-muted)] italic">&ldquo;{review}&rdquo;</p>}
           </div>
           <button
             onClick={() => setIsEditing(true)}

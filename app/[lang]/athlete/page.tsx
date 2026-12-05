@@ -35,7 +35,7 @@ function SessionCard({
       <input type="hidden" name="programSessionId" value={session.id} />
       <input type="hidden" name="lang" value={lang} />
 
-      <Card className={`space-y-3 ${isToday ? "border-l-4 sm:border-l-4 sm:border-2 border-[var(--primary)] bg-[var(--primary-soft)] sm:bg-transparent" : ""}`}>
+      <Card className={`space-y-3 ${isToday ? "border-s-4 sm:border-s-4 sm:border-2 border-[var(--primary)] bg-[var(--primary-soft)] sm:bg-transparent" : ""}`}>
         {/* Header with date and status */}
         <header className="flex items-start justify-between gap-3 pb-3 border-b border-[var(--border)]">
           <div className="flex-1 min-w-0">
@@ -75,7 +75,7 @@ function SessionCard({
         {session.blocks.length > 0 && (
           <>
             {session.blocks.map((b: any) => (
-              <Card key={b.id} className="space-y-3 bg-[var(--surface-2)] border-l-4 border-[var(--primary)]">
+              <Card key={b.id} className="space-y-3 bg-[var(--surface-2)] border-s-4 border-[var(--primary)]">
                 <div className="flex items-baseline gap-2 flex-wrap">
                   <span className="w-7 h-7 rounded-full bg-[var(--primary-soft)] text-[var(--primary)] grid place-items-center text-xs sm:text-sm font-bold flex-shrink-0">
                     {b.blockCode}

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { APP_ORIGIN } from "@/lib/app-url";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { stripe, isStripeConfigured } from "@/lib/stripe";
@@ -18,21 +19,26 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Billing not yet enabled. Admin must configure STRIPE_SECRET_KEY." }, { status: 503 });
   }
 
-  const body = (await req.json()) as { planId?: string; lang?: string };
+  const body = (await req.json()) as { planId?: string; lang?: string; partner?: string };
   const { planId, lang = "en" } = body;
+  // Partner attribution (Nature Diet, Spotlight, Sports Corner…) replaces the
+  // old QR-per-purchase tracking: ?partner=naturediet on /pricing is carried
+  // into Stripe metadata and onto the Subscription row.
+  const partner = typeof body.partner === "string" ? body.partner.toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 32) : "";
   if (!planId) return NextResponse.json({ error: "planId required" }, { status: 400 });
 
   const plan = await prisma.subscriptionPlan.findUnique({ where: { id: planId } });
   if (!plan) return NextResponse.json({ error: "plan not found" }, { status: 404 });
 
   // Plans store the Stripe price id in `providerPriceId` (coach adds via admin).
-  const priceId = (plan as unknown as { providerPriceId?: string | null }).providerPriceId;
+  const priceId = plan.providerPriceId;
+  const trialDays = plan.trialDays && plan.trialDays > 0 ? plan.trialDays : undefined;
   if (!priceId) {
     return NextResponse.json({ error: "Plan is not linked to a Stripe price yet." }, { status: 400 });
   }
 
   const user = await prisma.user.findUnique({ where: { id: session.user.id }, select: { email: true } });
-  const origin = req.headers.get("origin") ?? "https://web-production-83d44.up.railway.app";
+  const origin = APP_ORIGIN;
 
   const s = stripe()!;
   const checkout = await s.checkout.sessions.create({
@@ -46,6 +52,11 @@ export async function POST(req: Request) {
     metadata: {
       userId: session.user.id,
       planId: plan.id,
+      ...(partner ? { partner } : {}),
+    },
+    subscription_data: {
+      ...(trialDays ? { trial_period_days: trialDays } : {}),
+      metadata: { userId: session.user.id, planId: plan.id, ...(partner ? { partner } : {}) },
     },
   });
 

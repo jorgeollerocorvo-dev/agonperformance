@@ -158,3 +158,16 @@ git push origin my-change     # open a PR, or just push to main
 ## License
 
 Proprietary — Agon Performance / Jorge Ollero Corvo.
+
+## Environment variables added in Dec 2026
+
+| Variable | Required | What it does |
+|---|---|---|
+| `WHATSAPP_APP_SECRET` | Yes, if WhatsApp is configured | Meta App Secret. The webhook rejects any delivery whose `X-Hub-Signature-256` doesn't match. |
+| `COACH_INVITE_CODE` | Optional | Code a new coach must type at sign-up. Unset = nobody can self-register as coach (athlete is the default role). |
+| `SUBSCRIPTION_REQUIRED` | Optional (`true`/unset) | Paywall for `/athlete`. Leave unset until every current client has a `Subscription` row (Stripe, `manual` or `partner:<name>`). See `lib/access.ts`. |
+| `PUBLIC_URL` | Recommended | Public origin, e.g. `https://agonperformance.com`. Used for Stripe redirects, origin checks and shared links. |
+
+Stripe webhook events to subscribe: `checkout.session.completed`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.payment_failed`, `customer.subscription.trial_will_end`.
+
+Partner links: `/[lang]/pricing?partner=naturediet` carries the partner into Stripe metadata. A plan's free trial comes from `SubscriptionPlan.trialDays`.

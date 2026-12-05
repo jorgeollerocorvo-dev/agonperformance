@@ -111,7 +111,7 @@ export default async function ImportProgramPage({ params, searchParams }: PagePr
               type="file"
               name="file"
               accept={ACCEPTED_MIME_TYPES}
-              className="block w-full text-sm file:mr-4 file:rounded-full file:border-0 file:bg-[var(--ink)] file:text-[var(--bg)] file:px-4 file:py-2 file:font-semibold hover:file:opacity-90 file:cursor-pointer"
+              className="block w-full text-sm file:me-4 file:rounded-full file:border-0 file:bg-[var(--ink)] file:text-[var(--bg)] file:px-4 file:py-2 file:font-semibold hover:file:opacity-90 file:cursor-pointer"
             />
             <span className="text-xs text-[var(--ink-subtle)] mt-1 block">
               PDF, Word (.docx), Excel (.xlsx), CSV, or plain text. Up to ~10 MB.
@@ -145,7 +145,7 @@ export default async function ImportProgramPage({ params, searchParams }: PagePr
       {coach.athletes.length === 0 && (
         <Card>
           <p className="text-sm text-[var(--ink-muted)]">
-            You don't have any athletes yet. <Link href={`/${lang}/coach/athletes`} className="text-[var(--primary)] underline">Add one first</Link>.
+            You don&apos;t have any athletes yet. <Link href={`/${lang}/coach/athletes`} className="text-[var(--primary)] underline">Add one first</Link>.
           </p>
         </Card>
       )}

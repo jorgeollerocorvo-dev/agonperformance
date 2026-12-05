@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import { Inter, IBM_Plex_Sans_Arabic } from "next/font/google";
 import { notFound } from "next/navigation";
 import "../globals.css";
 import { hasLocale, LOCALES } from "./dictionaries";
@@ -7,6 +7,14 @@ import LanguageSwitcher from "@/components/LanguageSwitcher";
 import ServiceWorkerRegister from "@/components/ServiceWorkerRegister";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-sans" });
+// Arabic glyphs: Inter has none, so without this the /ar pages fell back to
+// whatever system font the device had.
+const plexArabic = IBM_Plex_Sans_Arabic({
+  subsets: ["arabic"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-arabic",
+  preload: false,
+});
 
 export const metadata: Metadata = {
   title: "Agon Performance",
@@ -36,7 +44,7 @@ export default async function RootLayout({
   const dir = lang === "ar" ? "rtl" : "ltr";
 
   return (
-    <html lang={lang} dir={dir} className={`${inter.variable} h-full antialiased`} style={{ colorScheme: "light" }}>
+    <html lang={lang} dir={dir} className={`${inter.variable} ${plexArabic.variable} h-full antialiased`} style={{ colorScheme: "light" }}>
       <body className="min-h-full bg-[var(--bg)] text-[var(--ink)]">
         {children}
         <ServiceWorkerRegister />

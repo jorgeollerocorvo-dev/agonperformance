@@ -22,7 +22,7 @@ export default async function TemplatesPage({ params }: PageProps<"/[lang]/coach
       <header>
         <h1 className="text-2xl font-bold">Plantillas de mensajes</h1>
         <p className="text-sm text-[var(--ink-muted)] mt-1">
-          Guarda respuestas rápidas y envíalas con un click desde cualquier conversación. Ahorra teclear "buen trabajo hoy" 20 veces al día.
+          Guarda respuestas rápidas y envíalas con un click desde cualquier conversación. Ahorra teclear &quot;buen trabajo hoy&quot; 20 veces al día.
         </p>
       </header>
 

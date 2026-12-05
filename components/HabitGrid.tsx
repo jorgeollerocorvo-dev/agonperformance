@@ -51,7 +51,7 @@ export default function HabitGrid({ habits, logs }: { habits: Habit[]; logs: Log
 
   return (
     <div className="space-y-2">
-      <div className="grid grid-cols-[1fr_repeat(7,1.75rem)] gap-1 items-center text-[0.65rem] text-[var(--ink-muted)] pl-1">
+      <div className="grid grid-cols-[1fr_repeat(7,1.75rem)] gap-1 items-center text-[0.65rem] text-[var(--ink-muted)] ps-1">
         <div />
         {days.map((d) => (
           <div key={d} className="text-center">{d.slice(8)}</div>
@@ -61,7 +61,7 @@ export default function HabitGrid({ habits, logs }: { habits: Habit[]; logs: Log
         const streak = streakOf(h.id);
         return (
           <div key={h.id} className="grid grid-cols-[1fr_repeat(7,1.75rem)] gap-1 items-center">
-            <div className="text-sm truncate flex items-center gap-2 pr-2">
+            <div className="text-sm truncate flex items-center gap-2 pe-2">
               {h.icon && <span className="text-base">{h.icon}</span>}
               <span className="truncate">{h.name}</span>
               {streak > 0 && (

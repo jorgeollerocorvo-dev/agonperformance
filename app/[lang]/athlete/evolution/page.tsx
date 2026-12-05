@@ -43,7 +43,7 @@ export default async function AthleteEvolutionPage({ params }: PageProps<"/[lang
 
       <Card>
         <div className="text-xs text-[var(--ink-muted)] mb-3">
-          Tus pesos y tiempos en los movimientos de CrossFit. Para que aparezcan aquí, anótalos en el formulario "Lo que has hecho" dentro de cada sesión.
+          Tus pesos y tiempos en los movimientos de CrossFit. Para que aparezcan aquí, anótalos en el formulario &quot;Lo que has hecho&quot; dentro de cada sesión.
         </div>
         <EvolutionChart series={series} />
       </Card>

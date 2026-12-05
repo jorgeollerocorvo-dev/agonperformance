@@ -2,6 +2,7 @@ import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
+import { rateLimit, resetRateLimit } from "@/lib/rate-limit";
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   session: { strategy: "jwt" },
@@ -16,6 +17,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const email = String(creds?.email ?? "").toLowerCase().trim();
         const password = String(creds?.password ?? "");
         if (!email || !password) return null;
+
+        // Brute-force guard: 8 attempts per email per 15 minutes.
+        const limitKey = "login:" + email;
+        if (!rateLimit(limitKey, 8, 15 * 60_000).ok) return null;
 
         // Case-insensitive lookup — catches any legacy rows stored with mixed
         // case (e.g. "Ravi@test.com") so users can sign in regardless of how
@@ -34,6 +39,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
 
         const ok = await bcrypt.compare(password, user.passwordHash);
         if (!ok) return null;
+        resetRateLimit(limitKey);
 
         return {
           id: user.id,

@@ -17,7 +17,7 @@ export default function PublicHeader({
       <div className="mx-auto max-w-7xl px-4 sm:px-6 py-3 flex items-center gap-3">
         <HomeLink href={`/${lang}`} label="Home" />
         <Link href={`/${lang}`} className="font-semibold tracking-tight">{brand}</Link>
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ms-auto flex items-center gap-2">
           {rightSlot}
           <LanguageSwitcher current={lang} compact />
           {/* Auth actions: always visible — Login/Sign Up when logged out, Logout when logged in */}

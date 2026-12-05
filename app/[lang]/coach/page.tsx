@@ -4,6 +4,7 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { getDictionary, hasLocale } from "../dictionaries";
 import { Card, StatCard, Pill, Button, AccentCard } from "@/components/ui/Card";
+import { isJorge as isJorgeSession } from "@/lib/jorge";
 import { whatsappEnabled } from "@/lib/features";
 
 export default async function CoachDashboard({ params }: PageProps<"/[lang]/coach">) {
@@ -31,32 +32,22 @@ export default async function CoachDashboard({ params }: PageProps<"/[lang]/coac
     );
   }
 
-  const programCount = await prisma.program.count({
-    where: { athlete: { coachProfileId: coachProfile.id } },
-  });
   // WhatsApp is shelved (hidden) for now. Skip the query entirely when the
   // feature is off so the dashboard does no WhatsApp work.
   const showWhatsApp = whatsappEnabled();
-  const convoCount = showWhatsApp
-    ? await prisma.whatsAppMessage.count({ where: { requiresCoach: true } })
-    : 0;
-
-  // Get consultation bookings count (only for Jorge)
-  const isJorge = session?.user?.email === "jorge.ollero.corvo@gmail.com";
-  let consultationCount = 0;
-  if (isJorge) {
-    try {
-      const now = new Date();
-      consultationCount = await prisma.consultationBooking.count({
-        where: {
-          startTime: { gte: now },
-        },
-      });
-    } catch (error) {
-      console.error("Error fetching consultation count:", error);
-      consultationCount = 0;
-    }
-  }
+  // Consultation bookings count is Jorge-only.
+  const isJorge = isJorgeSession(session);
+  // Independent counts → one parallel round-trip instead of three in a row.
+  const [programCount, convoCount, consultationCount] = await Promise.all([
+    prisma.program.count({ where: { athlete: { coachProfileId: coachProfile.id } } }),
+    showWhatsApp ? prisma.whatsAppMessage.count({ where: { requiresCoach: true } }) : Promise.resolve(0),
+    isJorge
+      ? prisma.consultationBooking.count({ where: { startTime: { gte: new Date() } } }).catch((error) => {
+          console.error("Error fetching consultation count:", error);
+          return 0;
+        })
+      : Promise.resolve(0),
+  ]);
 
   const greeting = coachProfile.user.displayName ?? coachProfile.user.fullName ?? "Coach";
   const statusColor =

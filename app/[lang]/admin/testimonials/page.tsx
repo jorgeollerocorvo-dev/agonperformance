@@ -110,7 +110,7 @@ function TestimonialFields({ t }: { t?: Testimonial }) {
       </label>
       <label className="block text-sm">
         <span className="text-xs text-[var(--ink-muted)]">Review en árabe (الاقتباس بالعربية)</span>
-        <textarea name="quoteAr" defaultValue={t?.quoteAr ?? ""} rows={3} dir="rtl" className={inputCls + " text-right"} />
+        <textarea name="quoteAr" defaultValue={t?.quoteAr ?? ""} rows={3} dir="rtl" className={inputCls + " text-start"} />
       </label>
       <label className="block text-sm">
         <span className="text-xs text-[var(--ink-muted)]">Review en inglés (translation)</span>

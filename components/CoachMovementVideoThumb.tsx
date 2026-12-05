@@ -86,7 +86,7 @@ export default function CoachMovementVideoThumb({
           type="button"
           onClick={() => setLoaded(false)}
           title="Collapse video"
-          className="absolute top-1 right-1 w-6 h-6 grid place-items-center rounded-full bg-black/70 text-white text-sm hover:bg-black"
+          className="absolute top-1 end-1 w-6 h-6 grid place-items-center rounded-full bg-black/70 text-white text-sm hover:bg-black"
         >
           ×
         </button>

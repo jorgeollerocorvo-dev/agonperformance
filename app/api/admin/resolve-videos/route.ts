@@ -1,4 +1,5 @@
 import { auth } from "@/auth";
+import { isJorge } from "@/lib/jorge";
 import { prisma } from "@/lib/prisma";
 import { NextResponse } from "next/server";
 import { findBestYoutubeVideo } from "@/lib/youtube-search";
@@ -46,7 +47,7 @@ export async function POST(req: Request): Promise<NextResponse<ResolveResult | {
   const session = await auth();
 
   // Only allow Jorge (the coach)
-  if (!session?.user?.email || !session.user.email.includes("jorge")) {
+  if (!session?.user || !isJorge(session)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -58,7 +59,7 @@ export async function POST(req: Request): Promise<NextResponse<ResolveResult | {
 
   try {
     // Get movements that need videos (not locked, no videoUrl)
-    let query = prisma.movement.findMany({
+    const query = prisma.movement.findMany({
       where: { isActive: true, videoUrl: null, videoLocked: false },
       orderBy: [{ category: "asc" }, { nameEn: "asc" }],
     });

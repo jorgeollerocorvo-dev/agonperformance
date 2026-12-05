@@ -25,3 +25,13 @@ export function aiProgramGenEnabled(): boolean {
 export function whatsappEnabled(): boolean {
   return process.env.WHATSAPP_ENABLED === "true";
 }
+
+/**
+ * Paywall for the athlete area. OFF by default so existing clients who pay
+ * by bank transfer or through a partner gym keep access. Before turning it
+ * on (SUBSCRIPTION_REQUIRED=true), give those clients a manual Subscription
+ * row (paymentProvider "manual" or "partner:<name>") — see lib/access.ts.
+ */
+export function subscriptionRequired(): boolean {
+  return process.env.SUBSCRIPTION_REQUIRED === "true";
+}

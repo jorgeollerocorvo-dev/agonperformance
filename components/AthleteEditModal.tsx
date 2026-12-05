@@ -403,7 +403,7 @@ export default function AthleteEditModal({
                               setLoading(false);
                             }}
                             disabled={loading}
-                            className="ml-2 underline font-semibold hover:text-blue-900"
+                            className="ms-2 underline font-semibold hover:text-blue-900"
                           >
                             Generate Temporary Password
                           </button>

@@ -32,7 +32,7 @@ export default function OneRmCalculator() {
       <summary className="cursor-pointer flex items-center gap-2 font-semibold list-none">
         <Calculator size={18} weight="duotone" className="text-[var(--primary)]" />
         Calculadora 1RM
-        <span className="ml-auto text-xs text-[var(--ink-muted)] group-open:rotate-180 transition">▾</span>
+        <span className="ms-auto text-xs text-[var(--ink-muted)] group-open:rotate-180 transition">▾</span>
       </summary>
       <div className="pt-3 space-y-2">
         <div className="grid grid-cols-2 gap-2">

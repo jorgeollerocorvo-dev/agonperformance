@@ -117,7 +117,7 @@ export default async function ImportPhotosPage({ params, searchParams }: PagePro
               accept="image/jpeg,image/png,image/webp"
               multiple
               required
-              className="block w-full text-sm file:mr-4 file:rounded-full file:border-0 file:bg-[var(--ink)] file:text-[var(--bg)] file:px-4 file:py-2 file:font-semibold hover:file:opacity-90 file:cursor-pointer"
+              className="block w-full text-sm file:me-4 file:rounded-full file:border-0 file:bg-[var(--ink)] file:text-[var(--bg)] file:px-4 file:py-2 file:font-semibold hover:file:opacity-90 file:cursor-pointer"
             />
             <span className="text-xs text-[var(--ink-subtle)] mt-1 block">
               Cada foto se procesa como una sesión distinta en la fecha que aparece en la propia foto. Si la fecha no es legible, la foto se ignora y te lo aviso.

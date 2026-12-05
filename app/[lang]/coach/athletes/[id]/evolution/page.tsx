@@ -35,7 +35,7 @@ export default async function AthleteEvolutionPage({ params }: PageProps<"/[lang
 
       <Card>
         <div className="text-xs text-[var(--ink-muted)] mb-3">
-          Pesos levantados y tiempos de los movimientos más comunes de CrossFit. Las pestañas organizan los benchmarks estándar (The Girls, Heroes, lifts olímpicos, cardio, gimnasia) y "Otros" muestra todo lo demás que el atleta ha registrado.
+          Pesos levantados y tiempos de los movimientos más comunes de CrossFit. Las pestañas organizan los benchmarks estándar (The Girls, Heroes, lifts olímpicos, cardio, gimnasia) y &quot;Otros&quot; muestra todo lo demás que el atleta ha registrado.
         </div>
         <EvolutionChart series={series} />
       </Card>

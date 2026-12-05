@@ -118,7 +118,7 @@ export default function NotificationBell({
           <path d="M13.73 21a2 2 0 0 1-3.46 0" />
         </svg>
         {unread > 0 && (
-          <span className="absolute top-0.5 right-0.5 min-w-[16px] h-[16px] px-1 grid place-items-center rounded-full bg-[var(--primary)] text-white text-[10px] font-bold leading-none tabular-nums ring-2 ring-[var(--bg)]">
+          <span className="absolute top-0.5 end-0.5 min-w-[16px] h-[16px] px-1 grid place-items-center rounded-full bg-[var(--primary)] text-white text-[10px] font-bold leading-none tabular-nums ring-2 ring-[var(--bg)]">
             {unread > 9 ? "9+" : unread}
           </span>
         )}
@@ -127,7 +127,7 @@ export default function NotificationBell({
       {open && (
         <div
           role="menu"
-          className="absolute right-0 top-full mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-xl overflow-hidden z-40"
+          className="absolute end-0 top-full mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-xl overflow-hidden z-40"
         >
           <div className="flex items-center justify-between px-4 py-2.5 border-b border-[var(--border)]">
             <span className="text-sm font-semibold">Notificaciones</span>
@@ -153,7 +153,7 @@ export default function NotificationBell({
                       <span className="flex items-baseline justify-between gap-2">
                         <span className="font-medium text-sm truncate">
                           {s.clientNumber != null && (
-                            <span className="text-[var(--ink-muted)] font-bold tabular-nums mr-1">#{s.clientNumber}</span>
+                            <span className="text-[var(--ink-muted)] font-bold tabular-nums me-1">#{s.clientNumber}</span>
                           )}
                           {s.athleteName}
                         </span>

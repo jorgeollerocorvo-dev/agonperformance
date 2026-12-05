@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { createHmac, timingSafeEqual } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { sendWhatsAppText, isWhatsAppConfigured, normalizePhone } from "@/lib/whatsapp";
 import { respondToInbound } from "@/lib/whatsapp-ai";
@@ -44,7 +45,14 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: true, note: "whatsapp not configured" });
     }
 
-    const body = (await req.json()) as WhatsAppWebhookPayload;
+    // Meta signs every delivery with the App Secret. Reject anything unsigned
+    // or mis-signed so nobody can forge inbound messages (AI replies, push
+    // notifications and phone→athlete linking all hang off this handler).
+    const raw = await req.text();
+    if (!isValidMetaSignature(raw, req.headers.get("x-hub-signature-256"))) {
+      return NextResponse.json({ error: "invalid signature" }, { status: 401 });
+    }
+    const body = JSON.parse(raw) as WhatsAppWebhookPayload;
     const entries = body?.entry ?? [];
 
     for (const entry of entries) {
@@ -168,3 +176,15 @@ type WhatsAppWebhookPayload = {
     }>;
   }>;
 };
+
+function isValidMetaSignature(raw: string, header: string | null): boolean {
+  const secret = (process.env.WHATSAPP_APP_SECRET ?? "").trim();
+  if (!secret) {
+    console.error("[whatsapp] WHATSAPP_APP_SECRET is not set — rejecting webhook delivery");
+    return false;
+  }
+  if (!header?.startsWith("sha256=")) return false;
+  const expected = Buffer.from(createHmac("sha256", secret).update(raw, "utf8").digest("hex"), "utf8");
+  const given = Buffer.from(header.slice("sha256=".length), "utf8");
+  return given.length === expected.length && timingSafeEqual(given, expected);
+}

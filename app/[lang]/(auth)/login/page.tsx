@@ -35,7 +35,7 @@ export default async function LoginPage({
       <header className="px-4 sm:px-6 py-3 flex items-center gap-3">
         <HomeLink href={`/${lang}`} label="Home" />
         <Link href={`/${lang}`} className="font-semibold tracking-tight">{dict.brand}</Link>
-        <div className="ml-auto"><LanguageSwitcher current={lang} compact /></div>
+        <div className="ms-auto"><LanguageSwitcher current={lang} compact /></div>
       </header>
       <main className="flex items-center justify-center p-4 sm:p-6">
         <Card className="w-full max-w-sm">

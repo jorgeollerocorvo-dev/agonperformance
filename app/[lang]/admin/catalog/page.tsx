@@ -109,7 +109,7 @@ export default async function CatalogPage({ params }: PageProps<"/[lang]/admin/c
                     </div>
                   )}
                   {product.featured && (
-                    <div className="absolute top-2 right-2 bg-[var(--primary)] text-white px-2 py-1 rounded text-xs font-bold">
+                    <div className="absolute top-2 end-2 bg-[var(--primary)] text-white px-2 py-1 rounded text-xs font-bold">
                       Featured
                     </div>
                   )}
