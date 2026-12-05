@@ -162,5 +162,5 @@ function CampaignTile({ label, kpi, target, channel }: { label: string; kpi: str
 }
 
 function QuoteLine({ children }: { children: React.ReactNode }) {
-  return <blockquote className="border-l-2 border-[var(--primary)] pl-3 italic text-[var(--ink)]">{children}</blockquote>;
+  return <blockquote className="border-s-2 border-[var(--primary)] ps-3 italic text-[var(--ink)]">{children}</blockquote>;
 }

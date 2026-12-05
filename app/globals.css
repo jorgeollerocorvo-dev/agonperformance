@@ -73,6 +73,16 @@ html, body {
   letter-spacing: -0.01em;
 }
 
+/* Arabic: a real Arabic typeface, and no negative tracking — letter-spacing
+   breaks the joins between connected Arabic letters. */
+html:lang(ar), html:lang(ar) body {
+  font-family: var(--font-arabic), var(--font-sans), "Segoe UI", Tahoma, sans-serif;
+  letter-spacing: normal;
+}
+html:lang(ar) h1, html:lang(ar) h2, html:lang(ar) h3, html:lang(ar) .display {
+  letter-spacing: normal;
+}
+
 /* Tight display typography for big numbers and hero lines */
 h1, h2, h3, .display {
   letter-spacing: -0.025em;

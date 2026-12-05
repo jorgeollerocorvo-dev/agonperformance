@@ -140,7 +140,7 @@ export default async function AiNewProgramPage({ params, searchParams }: PagePro
                 name="referenceFiles"
                 accept={ACCEPTED_MIME_TYPES}
                 multiple
-                className="block w-full text-sm file:mr-4 file:rounded-full file:border-0 file:bg-[var(--ink)] file:text-[var(--bg)] file:px-4 file:py-2 file:font-semibold hover:file:opacity-90 file:cursor-pointer"
+                className="block w-full text-sm file:me-4 file:rounded-full file:border-0 file:bg-[var(--ink)] file:text-[var(--bg)] file:px-4 file:py-2 file:font-semibold hover:file:opacity-90 file:cursor-pointer"
               />
             </label>
 

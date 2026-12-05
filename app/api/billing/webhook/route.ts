@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { pushToUser } from "@/lib/push";
 import { prisma } from "@/lib/prisma";
 import { stripe, isStripeConfigured } from "@/lib/stripe";
 
@@ -11,7 +12,8 @@ export const dynamic = "force-dynamic";
  *
  * Setup: in the Stripe dashboard, add this URL as a webhook endpoint:
  *   https://web-production-83d44.up.railway.app/api/billing/webhook
- * Subscribe to: checkout.session.completed, customer.subscription.*
+ * Subscribe to: checkout.session.completed, customer.subscription.*,
+ *   invoice.payment_failed, customer.subscription.trial_will_end
  * Copy the signing secret into STRIPE_WEBHOOK_SECRET on Railway.
  */
 export async function POST(req: Request) {
@@ -48,6 +50,7 @@ export async function POST(req: Request) {
               currentPeriodEnd: new Date((sub as unknown as { current_period_end: number }).current_period_end * 1000),
               autoRenew: !sub.cancel_at_period_end,
               paymentProvider: "stripe",
+              paymentProviderRef: sess.metadata?.partner ? "partner:" + sess.metadata.partner : null,
             },
             update: {
               status: mapStatus(sub.status),
@@ -71,7 +74,40 @@ export async function POST(req: Request) {
         });
         break;
       }
+      case "invoice.payment_failed": {
+        // Card declined / expired: mark the subscription PAST_DUE right away
+        // (Stripe keeps retrying) and tell the athlete so they can fix it.
+        const inv = event.data.object as unknown as { subscription?: string | null; parent?: { subscription_details?: { subscription?: string | null } | null } | null };
+        const subId = inv.subscription ?? inv.parent?.subscription_details?.subscription ?? null;
+        if (subId) {
+          const row = await prisma.subscription.findUnique({ where: { id: subId }, select: { userId: true } });
+          await prisma.subscription.updateMany({ where: { id: subId }, data: { status: "PAST_DUE" } });
+          if (row) {
+            await pushToUser(row.userId, {
+              title: "Payment failed",
+              body: "We couldn't charge your card. Update your payment method to keep your training plan.",
+              url: "/en/account",
+            }).catch(() => {});
+          }
+        }
+        break;
+      }
+      case "customer.subscription.trial_will_end": {
+        // Sent 3 days before a trial ends.
+        const sub = event.data.object as unknown as { id: string };
+        const row = await prisma.subscription.findUnique({ where: { id: sub.id }, select: { userId: true } });
+        if (row) {
+          await pushToUser(row.userId, {
+            title: "Your free trial ends soon",
+            body: "Your Agon Performance trial ends in 3 days. Your plan continues automatically.",
+            url: "/en/account",
+          }).catch(() => {});
+        }
+        break;
+      }
     }
+    // All handlers above are idempotent (upsert / updateMany by Stripe id), so a
+    // redelivered event does not duplicate data.
     return NextResponse.json({ received: true });
   } catch (e) {
     return NextResponse.json({ error: (e as Error).message }, { status: 500 });

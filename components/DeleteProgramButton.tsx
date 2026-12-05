@@ -16,7 +16,7 @@ export default function DeleteProgramButton({
   };
 
   return (
-    <form action={action} className="ml-3" onSubmit={handleClick}>
+    <form action={action} className="ms-3" onSubmit={handleClick}>
       <input type="hidden" name="programId" value={programId} />
       <button
         type="submit"

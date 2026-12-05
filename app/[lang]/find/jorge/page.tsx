@@ -178,7 +178,7 @@ export default async function JorgeIntake({ params, searchParams }: PageProps<"/
       {/* Locked header — brand text only, no nav links so visitors stay on the survey */}
       <header className="px-4 sm:px-6 py-4 flex items-center gap-3">
         <span className="font-semibold tracking-tight">{dict.brand}</span>
-        <div className="ml-auto"><LanguageSwitcher current={lang} compact /></div>
+        <div className="ms-auto"><LanguageSwitcher current={lang} compact /></div>
       </header>
 
       <main className="mx-auto max-w-2xl px-4 sm:px-6 py-6 sm:py-10 space-y-6">

@@ -50,7 +50,7 @@ export default function DeleteAthleteButton({
               <p className="font-semibold">
                 This will permanently delete <span className="text-red-600">{athleteName}</span> and all their data:
               </p>
-              <ul className="list-disc list-inside text-zinc-600 dark:text-zinc-400 space-y-1 ml-2">
+              <ul className="list-disc list-inside text-zinc-600 dark:text-zinc-400 space-y-1 ms-2">
                 <li>All programs assigned to this athlete</li>
                 <li>All workout history and session logs</li>
                 <li>All feedback and notes</li>

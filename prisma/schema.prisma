@@ -314,6 +314,7 @@ model AthleteLink {
   unlinkedAt    DateTime?
 
   @@unique([userId, athleteId])
+  @@index([athleteId])
 }
 
 // Movement library — every movementCode in a program references this
@@ -427,6 +428,7 @@ model ProgramSession {
 
   @@index([date])
   @@index([coJointKey])
+  @@index([programWeekId])
 }
 
 model ProgramBlock {
@@ -442,6 +444,8 @@ model ProgramBlock {
   order            Int      @default(0)
 
   movements ProgramMovement[]
+
+  @@index([programSessionId])
 }
 
 model ProgramMovement {
@@ -457,6 +461,9 @@ model ProgramMovement {
   pattern        String?  // e.g. "3 rounds" for nested QF3 pattern
   isTest         Boolean  @default(false)
   createdAt      DateTime @default(now())
+
+  @@index([programBlockId])
+  @@index([movementId])
 }
 
 model SessionLog {
@@ -472,6 +479,8 @@ model SessionLog {
   intensityFeedback Int?    // 1-5 scale workout intensity rating from athlete (1=easy, 5=hardest)
   intensityReview  String?  // athlete's text feedback about workout intensity
   mediaData        Json?    // future: { fileIds: [...], uploadedAt: ... } for photos/videos
+
+  @@index([athleteId])
 }
 
 model TestResult {
@@ -489,6 +498,7 @@ model TestResult {
   source       String?
 
   @@index([athleteId, date])
+  @@index([movementId])
 }
 
 // ============================================================
@@ -510,6 +520,7 @@ model Conversation {
   messages Message[]
 
   @@unique([clientUserId, coachUserId])
+  @@index([coachUserId])
 }
 
 model Message {
@@ -525,6 +536,7 @@ model Message {
   readAt             DateTime?
 
   @@index([conversationId, createdAt])
+  @@index([senderUserId])
 }
 
 // ============================================================
@@ -644,7 +656,7 @@ model SubscriptionPlan {
   nameEs          String
   nameAr          String?
   price           Decimal              @db.Decimal(10, 2)
-  currency        String               @default("EUR")
+  currency        String               @default("QAR")
   interval        SubscriptionInterval
   features        Json?
   isActive        Boolean              @default(true)
@@ -652,6 +664,9 @@ model SubscriptionPlan {
   // Stripe product/price via the dashboard — Checkout refuses to start
   // without it, cleanly, so no silent failures.
   providerPriceId String?
+  // Free-trial length offered at Checkout (e.g. 5 for the Nature Diet plan).
+  // Null or 0 = no trial.
+  trialDays       Int?
 
   subscriptions Subscription[]
 }

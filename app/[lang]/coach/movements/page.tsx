@@ -166,7 +166,7 @@ export default async function MovementsAdmin({ params, searchParams }: PageProps
                 Auto-search YouTube for video demo
               </label>
             </div>
-            <div className="text-xs text-[var(--ink-subtle)] ml-6">Or paste a custom URL instead:</div>
+            <div className="text-xs text-[var(--ink-subtle)] ms-6">Or paste a custom URL instead:</div>
             <input
               type="url"
               name="videoUrl"

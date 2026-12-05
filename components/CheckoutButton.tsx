@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-export default function CheckoutButton({ planId, lang, label }: { planId: string; lang: string; label: string }) {
+export default function CheckoutButton({ planId, lang, label, partner }: { planId: string; lang: string; label: string; partner?: string }) {
   const [pending, setPending] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
@@ -13,7 +13,7 @@ export default function CheckoutButton({ planId, lang, label }: { planId: string
       const r = await fetch("/api/billing/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ planId, lang }),
+        body: JSON.stringify({ planId, lang, partner }),
       });
       const data = await r.json();
       if (!r.ok) {

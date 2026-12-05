@@ -101,7 +101,7 @@ export default function ProgressPhotoUploader() {
         capture="environment"
         onChange={onFile}
         disabled={pending}
-        className="block w-full text-sm file:mr-4 file:rounded-full file:border-0 file:bg-[var(--ink)] file:text-[var(--bg)] file:px-4 file:py-2 file:font-semibold hover:file:opacity-90 file:cursor-pointer"
+        className="block w-full text-sm file:me-4 file:rounded-full file:border-0 file:bg-[var(--ink)] file:text-[var(--bg)] file:px-4 file:py-2 file:font-semibold hover:file:opacity-90 file:cursor-pointer"
       />
       {pending && <div className="text-xs text-[var(--ink-muted)]">Subiendo…</div>}
       {err && <div className="text-xs text-[var(--danger)]">{err}</div>}

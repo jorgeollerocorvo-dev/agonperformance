@@ -5,9 +5,10 @@ import { mediaBytes } from "@/lib/agon-media";
 import { requireHqOwner } from "@/lib/agon-hq-owner";
 import { hqDrafts } from "@/lib/agon-hq";
 import { prisma } from "@/lib/prisma";
+import { APP_ORIGIN } from "@/lib/app-url";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-const origin = "https://web-production-83d44.up.railway.app";
+const origin = APP_ORIGIN;
 const account = "17841458256775193";
 const validDay = (day: string) => /^\d{4}-\d{2}-\d{2}$/.test(day);
 const idOk = (id: unknown): id is string => typeof id === "string" && /^\d{8,25}$/.test(id);
@@ -106,7 +107,7 @@ export async function POST(request: Request) {
   const d=await approved(day);
   if (!d?.copy) return json({message:"Only approved non-product image posts are supported in this test."},409);
   const design=d.mediaId?PHOTO:DESIGN;
-  let existing=await state(day);
+  const existing=await state(day);
   if (action==="status") {
     if (!existing) return json({stage:"not prepared"});
     if (existing.data.stage!=="container" || !idOk(existing.data.container)) return json(existing.data);

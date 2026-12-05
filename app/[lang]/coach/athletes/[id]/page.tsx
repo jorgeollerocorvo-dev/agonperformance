@@ -240,7 +240,7 @@ export default async function AthleteDetail({ params, searchParams }: PageProps<
           {athlete.fullName}
         </h1>
         <span className="text-sm text-zinc-500">{athlete.division ?? ""}</span>
-        <div className="ml-auto flex gap-2">
+        <div className="ms-auto flex gap-2">
           {activeProgramId && (
             <Link href={`/${lang}/coach/programs/${activeProgramId}`} className="text-xs rounded-full bg-[var(--primary)] text-white px-3 py-1.5 font-semibold hover:bg-[var(--primary-hover)]">
               🏋️ Abrir programa
@@ -414,7 +414,7 @@ export default async function AthleteDetail({ params, searchParams }: PageProps<
                   type="file"
                   name="file"
                   accept={ACCEPTED_MIME_TYPES}
-                  className="block w-full text-sm file:mr-4 file:rounded-full file:border-0 file:bg-[var(--ink)] file:text-[var(--bg)] file:px-4 file:py-2 file:font-semibold hover:file:opacity-90 file:cursor-pointer"
+                  className="block w-full text-sm file:me-4 file:rounded-full file:border-0 file:bg-[var(--ink)] file:text-[var(--bg)] file:px-4 file:py-2 file:font-semibold hover:file:opacity-90 file:cursor-pointer"
                 />
               </label>
               <label className="block text-sm">

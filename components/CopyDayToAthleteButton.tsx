@@ -78,7 +78,7 @@ export default function CopyDayToAthleteButton({
       {open && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
-          <div className="absolute right-0 top-full mt-2 z-50 w-72 rounded-xl bg-white border border-[var(--border)] shadow-[var(--shadow-lg)] p-3">
+          <div className="absolute end-0 top-full mt-2 z-50 w-72 rounded-xl bg-white border border-[var(--border)] shadow-[var(--shadow-lg)] p-3">
             <div className="flex items-center justify-between mb-2">
               <h4 className="font-semibold text-sm">Copy this day to…</h4>
               <button

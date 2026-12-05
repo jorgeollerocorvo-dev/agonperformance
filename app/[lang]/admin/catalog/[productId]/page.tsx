@@ -172,7 +172,7 @@ export default async function ProductDetailPage({
                   alt={img.altText || "Product image"}
                   className="w-full aspect-square object-cover rounded-lg border border-[var(--border)]"
                 />
-                <form action={deleteImage} className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition">
+                <form action={deleteImage} className="absolute top-2 end-2 opacity-0 group-hover:opacity-100 transition">
                   <input type="hidden" name="imageId" value={img.id} />
                   <button
                     type="submit"

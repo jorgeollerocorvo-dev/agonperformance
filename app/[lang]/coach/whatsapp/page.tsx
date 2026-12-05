@@ -92,7 +92,7 @@ export default async function CoachWhatsAppPage({ params, searchParams }: PagePr
             <li>Añade un número de teléfono dedicado (NO el personal); verifica por SMS</li>
             <li>Copia el <code className="bg-[var(--surface-2)] px-1 rounded">Phone Number ID</code> y un <code className="bg-[var(--surface-2)] px-1 rounded">access token</code> de larga duración</li>
             <li>Pega 3 variables en Railway:
-              <ul className="list-disc list-inside ml-4 mt-1">
+              <ul className="list-disc list-inside ms-4 mt-1">
                 <li><code>WHATSAPP_PHONE_ID</code></li>
                 <li><code>WHATSAPP_ACCESS_TOKEN</code></li>
                 <li><code>WHATSAPP_VERIFY_TOKEN</code> (cualquier string random, el mismo abajo)</li>

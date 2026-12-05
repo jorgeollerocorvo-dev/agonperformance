@@ -234,7 +234,7 @@ export default async function ConsultationsPage({
                         </a>
                       )}
                     </div>
-                    <div className="text-sm text-[#666666] text-right">
+                    <div className="text-sm text-[#666666] text-end">
                       Booked{" "}
                       {booking.createdAt.toLocaleDateString("en-US", {
                         month: "short",

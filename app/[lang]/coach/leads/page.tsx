@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { APP_ORIGIN } from "@/lib/app-url";
 import { notFound, redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { auth } from "@/auth";
@@ -120,7 +121,7 @@ export default async function LeadsInbox({ params, searchParams }: PageProps<"/[
     redirect(`/${lang}/coach/athletes`);
   }
 
-  const intakeUrl = `${process.env.PUBLIC_URL ?? "https://web-production-83d44.up.railway.app"}/${lang}/find/jorge`;
+  const intakeUrl = `${APP_ORIGIN}/${lang}/find/jorge`;
 
   const csvHref = `/api/leads/export.csv`;
 

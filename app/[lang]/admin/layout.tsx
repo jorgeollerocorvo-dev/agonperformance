@@ -53,14 +53,14 @@ export default async function AdminLayout({
           <span className="text-[var(--ink-muted)] text-sm">/ Admin</span>
 
           {/* Desktop nav */}
-          <nav className="hidden sm:flex gap-1 ml-2">
+          <nav className="hidden sm:flex gap-1 ms-2">
             <Link href={`/${lang}/admin/coaches`} className={navLink}>
               Coaches Area
             </Link>
             <Link href={`/${lang}/admin/ai-studio`} className={navLink}>AGON AI HQ</Link>
           </nav>
 
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ms-auto flex items-center gap-2">
             <LanguageSwitcher current={lang} compact />
             <div className="hidden sm:block">
               <AccountLogoutButton lang={lang} compact />

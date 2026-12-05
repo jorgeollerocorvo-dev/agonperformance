@@ -76,7 +76,7 @@ export default async function CoachLayout({
           <Link href={`/${lang}/coach`} className="font-semibold tracking-tight">{dict.brand}</Link>
 
           {/* Desktop nav */}
-          <nav className="hidden sm:flex gap-1 ml-2">
+          <nav className="hidden sm:flex gap-1 ms-2">
             <Link href={`/${lang}/coach/athletes`} className={navLink}>{dict.nav.athletes}</Link>
             <Link href={`/${lang}/coach/programs`} className={navLink}>{dict.nav.programs}</Link>
             {showImport && <Link href={`/${lang}/coach/import`} className={navLink}>{dict.nav.import ?? "Import"}</Link>}
@@ -113,7 +113,7 @@ export default async function CoachLayout({
             <Link href={`/${lang}/account`} className={navLink}>{dict.nav.account}</Link>
           </nav>
 
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ms-auto flex items-center gap-2">
             <NotificationBell fullHref={`/${lang}/coach/notifications`} summaries={notifSummaries} />
             <LanguageSwitcher current={lang} compact />
             <div className="hidden sm:block">

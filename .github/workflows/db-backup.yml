@@ -1,0 +1,54 @@
+name: Weekly database backup
+# Encrypted pg_dump of the production database, kept as a workflow artifact for
+# 30 days. The repository is public, so the dump is encrypted with a passphrase
+# before upload — without BACKUP_PASSPHRASE the artifact is unreadable.
+#
+# Secrets to add in GitHub → Settings → Secrets and variables → Actions:
+#   BACKUP_DATABASE_URL  Postgres connection string (Neon/Railway public URL)
+#   BACKUP_PASSPHRASE    long random passphrase (store it in your password manager)
+#
+# Restore:
+#   gpg --decrypt agon-db-*.sql.gz.gpg | gunzip | psql "$DATABASE_URL"
+on:
+  schedule:
+    - cron: '17 1 * * 0' # Sundays 01:17 UTC (04:17 Doha)
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check secrets
+        env:
+          DB: ${{ secrets.BACKUP_DATABASE_URL }}
+          PASS: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          if [ -z "$DB" ] || [ -z "$PASS" ]; then
+            echo "::error::Set BACKUP_DATABASE_URL and BACKUP_PASSPHRASE repository secrets."
+            exit 1
+          fi
+      - name: Install PostgreSQL 17 client
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y -qq postgresql-client-17
+      - name: Dump, compress and encrypt
+        env:
+          DB: ${{ secrets.BACKUP_DATABASE_URL }}
+          PASS: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          OUT="agon-db-$(date -u +%Y-%m-%d).sql.gz.gpg"
+          /usr/lib/postgresql/17/bin/pg_dump --no-owner --no-acl --clean --if-exists "$DB" \
+            | gzip \
+            | gpg --batch --yes --pinentry-mode loopback --passphrase "$PASS" --symmetric --cipher-algo AES256 -o "$OUT"
+          echo "FILE=$OUT" >> "$GITHUB_ENV"
+          ls -lh "$OUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.FILE }}
+          path: ${{ env.FILE }}
+          retention-days: 30

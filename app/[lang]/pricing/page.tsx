@@ -16,8 +16,11 @@ export const dynamic = "force-dynamic";
  * providerPriceId), shows a "Contact coach" fallback link so the page
  * still works.
  */
-export default async function PricingPage({ params }: PageProps<"/[lang]/pricing">) {
+export default async function PricingPage({ params, searchParams }: PageProps<"/[lang]/pricing">) {
   const { lang } = await params;
+  const sp = await searchParams;
+  const partner = typeof sp.partner === "string" ? sp.partner : undefined;
+  const needsSubscription = sp.reason === "subscription";
   if (!hasLocale(lang)) notFound();
   const plans = await prisma.subscriptionPlan.findMany({
     where: { isActive: true },
@@ -39,6 +42,12 @@ export default async function PricingPage({ params }: PageProps<"/[lang]/pricing
             {lang === "ar" ? "كل الخطط تشمل برنامج تدريبي مخصص، فيديوهات لكل حركة، ومتابعة مباشرة مع الكوتش." : lang === "es" ? "Todos los planes incluyen programa de entreno personalizado, videos de cada ejercicio y seguimiento directo con el coach." : "Every plan includes a personalized training program, video demos for every exercise, and direct coach follow-up."}
           </p>
         </header>
+
+        {needsSubscription && (
+          <p role="status" className="mx-auto max-w-xl rounded-xl bg-[var(--primary-soft)] px-4 py-3 text-center text-sm text-[var(--ink)]">
+            {lang === "ar" ? "اشتراكك غير نشط. اختر خطة لمتابعة برنامجك." : lang === "es" ? "Tu suscripción no está activa. Elige un plan para seguir con tu programa." : "Your subscription isn't active. Pick a plan to keep training."}
+          </p>
+        )}
 
         {plans.length === 0 ? (
           <Card className="text-center">
@@ -67,17 +76,22 @@ export default async function PricingPage({ params }: PageProps<"/[lang]/pricing
                     <span className="text-4xl font-bold">{Number(p.price).toFixed(0)}</span>
                     <span className="text-sm text-[var(--ink-muted)]">{p.currency}/{p.interval.toLowerCase()}</span>
                   </div>
+                  {p.trialDays ? (
+                    <div className="mt-1 text-sm font-semibold text-[var(--primary)]">
+                      {lang === "ar" ? `${p.trialDays} أيام مجانًا` : lang === "es" ? `${p.trialDays} días gratis` : `${p.trialDays}-day free trial`}
+                    </div>
+                  ) : null}
                   <ul className="mt-4 space-y-1.5 text-sm">
                     {features.map((f, i) => (
                       <li key={i} className="flex gap-2">
-                        <span className="text-emerald-500">✓</span>
+                        <span className="text-emerald-500" aria-hidden="true">✓</span>
                         <span>{f}</span>
                       </li>
                     ))}
                   </ul>
                   <div className="mt-6">
-                    {stripeReady && (p as unknown as { providerPriceId?: string | null }).providerPriceId ? (
-                      <CheckoutButton planId={p.id} lang={lang} label={lang === "es" ? "Empezar ahora" : lang === "ar" ? "ابدأ الآن" : "Start now"} />
+                    {stripeReady && p.providerPriceId ? (
+                      <CheckoutButton planId={p.id} lang={lang} partner={partner} label={lang === "es" ? "Empezar ahora" : lang === "ar" ? "ابدأ الآن" : "Start now"} />
                     ) : (
                       <Link href={`/${lang}/consultation`} className="block w-full text-center rounded-full bg-[var(--surface-2)] text-[var(--ink)] px-4 py-3 font-semibold hover:opacity-90">
                         {lang === "es" ? "Hablar con el coach" : lang === "ar" ? "تحدث مع الكوتش" : "Talk to the coach"}

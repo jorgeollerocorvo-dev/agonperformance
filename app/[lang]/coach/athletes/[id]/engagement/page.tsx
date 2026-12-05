@@ -147,7 +147,7 @@ export default async function CoachAthleteEngagementPage({ params }: PageProps<"
         ) : (
           <div className="space-y-4">
             {checkIns.map((c) => (
-              <div key={c.id} className="border-l-2 border-[var(--primary)] pl-3">
+              <div key={c.id} className="border-s-2 border-[var(--primary)] ps-3">
                 <div className="text-xs text-[var(--ink-muted)]">Semana del {c.weekOf.toISOString().slice(0, 10)}</div>
                 <div className="mt-1 flex gap-3 text-xs">
                   {c.energy != null && <span>⚡ {c.energy}/5</span>}
@@ -158,7 +158,7 @@ export default async function CoachAthleteEngagementPage({ params }: PageProps<"
                 </div>
                 {c.weekSummary && <div className="text-sm mt-1 whitespace-pre-wrap">{c.weekSummary}</div>}
                 {c.questions && (
-                  <div className="text-sm mt-1 bg-yellow-50 border-l-2 border-yellow-300 pl-2 py-1">
+                  <div className="text-sm mt-1 bg-yellow-50 border-s-2 border-yellow-300 ps-2 py-1">
                     <span className="font-semibold text-yellow-800">Pregunta:</span> {c.questions}
                   </div>
                 )}

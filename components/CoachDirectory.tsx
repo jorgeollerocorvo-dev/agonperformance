@@ -129,7 +129,7 @@ function CoachCard({ c, lang, labels, active, onEnter, onLeave, onSelect }: {
         }`}
       >
         {featured && (
-          <div className="absolute top-3 right-3 text-[0.6rem] font-bold uppercase tracking-wider rounded-full bg-amber-100 text-amber-800 px-2 py-0.5">
+          <div className="absolute top-3 end-3 text-[0.6rem] font-bold uppercase tracking-wider rounded-full bg-amber-100 text-amber-800 px-2 py-0.5">
             ⭐ Featured
           </div>
         )}
@@ -165,7 +165,7 @@ function CoachCard({ c, lang, labels, active, onEnter, onLeave, onSelect }: {
           </div>
 
           {/* Rating + action right side */}
-          <div className="text-right shrink-0 hidden sm:block">
+          <div className="text-end shrink-0 hidden sm:block">
             {c.rating !== null && (
               <>
                 <div className="flex items-center gap-1 justify-end">

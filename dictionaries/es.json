@@ -27,7 +27,13 @@
     "athlete": "Atleta",
     "invalid": "Correo o contraseña incorrectos",
     "alreadyHaveAccount": "¿Ya tienes cuenta?",
-    "needAccount": "¿Necesitas una cuenta?"
+    "needAccount": "¿Necesitas una cuenta?",
+    "inviteCode": "Código de invitación de coach (solo coaches)",
+    "inviteHelp": "Si eres atleta, déjalo vacío.",
+    "errorPassword": "Usa un email válido y una contraseña de al menos 10 caracteres.",
+    "errorExists": "Ya existe una cuenta con este email. Prueba a iniciar sesión.",
+    "errorInvite": "Las cuentas de coach necesitan un código de invitación válido. Escribe a Agon Performance para pedirlo.",
+    "errorRate": "Demasiados intentos de registro. Vuelve a intentarlo en una hora."
   },
   "landing": {
     "tagline": "Encuentra tu entrenador y lleva tu rendimiento al siguiente nivel.",

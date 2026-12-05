@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { APP_ORIGIN } from "@/lib/app-url";
 import sharp from "sharp";
 import { requireHqOwner } from "@/lib/agon-hq-owner";
 import { mediaList, mediaBytes, mediaMeta, saveMedia, chooseMedia } from "@/lib/agon-media";
@@ -16,7 +17,7 @@ export async function GET(request:Request){
 }
 export async function POST(request:Request){
  await requireHqOwner();
- if(request.headers.get("origin")!=="https://web-production-83d44.up.railway.app")return json({message:"Forbidden"},403);
+ if(request.headers.get("origin")!==APP_ORIGIN)return json({message:"Forbidden"},403);
  try{
   if(request.headers.get("content-type")?.includes("application/json")){
    const body=await request.json();

@@ -27,7 +27,13 @@
     "athlete": "Athlete",
     "invalid": "Invalid email or password",
     "alreadyHaveAccount": "Already have an account?",
-    "needAccount": "Need an account?"
+    "needAccount": "Need an account?",
+    "inviteCode": "Coach invite code (coaches only)",
+    "inviteHelp": "Athletes can leave this empty.",
+    "errorPassword": "Use a valid email and a password of at least 10 characters.",
+    "errorExists": "An account with this email already exists. Try signing in.",
+    "errorInvite": "Coach accounts need a valid invite code. Contact Agon Performance to get one.",
+    "errorRate": "Too many sign-up attempts. Please try again in an hour."
   },
   "landing": {
     "tagline": "Find your coach and take your performance to the next level.",

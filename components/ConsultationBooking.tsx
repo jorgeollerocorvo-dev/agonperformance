@@ -98,7 +98,7 @@ export default function ConsultationBooking() {
                 Consultation Booked!
               </h2>
               <p className="text-sm text-[var(--ink-muted)]">
-                Thank you for booking a free consultation with us! You'll
+                Thank you for booking a free consultation with us! You&apos;ll
                 receive a confirmation email shortly with all the details.
               </p>
               <p className="text-sm text-[var(--ink-muted)]">
@@ -142,7 +142,7 @@ export default function ConsultationBooking() {
                     key={slot.id}
                     type="button"
                     onClick={() => setSelectedSlot(slot)}
-                    className={`p-3 rounded-lg border transition text-left text-sm ${
+                    className={`p-3 rounded-lg border transition text-start text-sm ${
                       selectedSlot?.id === slot.id
                         ? "bg-[var(--primary-soft)] border-[var(--primary)]"
                         : "border-[var(--border)] hover:bg-[var(--surface-2)]"
@@ -222,7 +222,7 @@ export default function ConsultationBooking() {
             </Button>
 
             <p className="text-xs text-[var(--ink-muted)] text-center">
-              🎥 You'll join a video call via Google Meet. No software installation
+              🎥 You&apos;ll join a video call via Google Meet. No software installation
               needed.
             </p>
           </form>
