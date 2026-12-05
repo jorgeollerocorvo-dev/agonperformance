@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { getCoachWhatsAppUrlForAthlete, waLink } from "@/lib/whatsapp-link";
+import { whatsappEnabled } from "@/lib/features";
 
 /**
  * In-app messaging was retired. We now redirect every /messages visit to
@@ -15,20 +16,29 @@ export default async function MessagesRedirect({ params }: PageProps<"/[lang]/me
   const session = await auth();
   if (!session?.user?.id) redirect(`/${lang}`);
 
-  // Coach? Send them to the WhatsApp control panel.
-  const coach = await prisma.coachProfile.findUnique({ where: { userId: session.user.id }, select: { id: true } });
-  if (coach) redirect(`/${lang}/coach/whatsapp`);
+  // WhatsApp is shelved (hidden). When off, just send people to their own home
+  // instead of any WhatsApp destination.
+  const showWhatsApp = whatsappEnabled();
 
-  // Athlete? Open their coach's WhatsApp directly.
+  // Coach? Send them to the WhatsApp control panel (or their dashboard if off).
+  const coach = await prisma.coachProfile.findUnique({ where: { userId: session.user.id }, select: { id: true } });
+  if (coach) redirect(showWhatsApp ? `/${lang}/coach/whatsapp` : `/${lang}/coach`);
+
+  // Athlete? Open their coach's WhatsApp directly (or their home if off).
   const direct = await prisma.athlete.findUnique({ where: { userId: session.user.id }, select: { id: true } });
   const athleteId = direct?.id ?? (await prisma.athleteLink.findFirst({ where: { userId: session.user.id, active: true }, select: { athleteId: true } }))?.athleteId ?? null;
   if (athleteId) {
-    const url = await getCoachWhatsAppUrlForAthlete(athleteId);
-    if (url) redirect(url);
+    if (showWhatsApp) {
+      const url = await getCoachWhatsAppUrlForAthlete(athleteId);
+      if (url) redirect(url);
+    }
+    redirect(`/${lang}/athlete`);
   }
 
-  // Fallback: platform WhatsApp number if configured.
-  const platform = waLink({ phone: process.env.WHATSAPP_COACH_PHONE ?? null });
-  if (platform) redirect(platform);
+  // Fallback: platform WhatsApp number if configured (only when enabled).
+  if (showWhatsApp) {
+    const platform = waLink({ phone: process.env.WHATSAPP_COACH_PHONE ?? null });
+    if (platform) redirect(platform);
+  }
   redirect(`/${lang}`);
 }

@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { hasLocale } from "../../dictionaries";
 import { Card, Button } from "@/components/ui/Card";
 import { isWhatsAppConfigured } from "@/lib/whatsapp";
+import { whatsappEnabled } from "@/lib/features";
 import { coachReply, markHandled } from "./actions";
 
 /**
@@ -15,6 +16,9 @@ import { coachReply, markHandled } from "./actions";
 export default async function CoachWhatsAppPage({ params, searchParams }: PageProps<"/[lang]/coach/whatsapp">) {
   const { lang } = await params;
   if (!hasLocale(lang)) notFound();
+  // WhatsApp is shelved (hidden) — the panel stays in the codebase but is not
+  // reachable while the feature is off.
+  if (!whatsappEnabled()) notFound();
   const session = await auth();
   const coach = await prisma.coachProfile.findUnique({ where: { userId: session!.user.id } });
   if (!coach) notFound();

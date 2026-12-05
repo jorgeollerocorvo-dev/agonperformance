@@ -4,6 +4,7 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { getDictionary, hasLocale } from "../dictionaries";
 import { Card, StatCard, Pill, Button, AccentCard } from "@/components/ui/Card";
+import { whatsappEnabled } from "@/lib/features";
 
 export default async function CoachDashboard({ params }: PageProps<"/[lang]/coach">) {
   const { lang } = await params;
@@ -33,11 +34,12 @@ export default async function CoachDashboard({ params }: PageProps<"/[lang]/coac
   const programCount = await prisma.program.count({
     where: { athlete: { coachProfileId: coachProfile.id } },
   });
-  // Count WhatsApp threads that need the coach's attention — in-app
-  // messaging was retired, this stat now reflects WhatsApp escalations.
-  const convoCount = await prisma.whatsAppMessage.count({
-    where: { requiresCoach: true },
-  });
+  // WhatsApp is shelved (hidden) for now. Skip the query entirely when the
+  // feature is off so the dashboard does no WhatsApp work.
+  const showWhatsApp = whatsappEnabled();
+  const convoCount = showWhatsApp
+    ? await prisma.whatsAppMessage.count({ where: { requiresCoach: true } })
+    : 0;
 
   // Get consultation bookings count (only for Jorge)
   const isJorge = session?.user?.email === "jorge.ollero.corvo@gmail.com";
@@ -90,12 +92,14 @@ export default async function CoachDashboard({ params }: PageProps<"/[lang]/coac
           href={`/${lang}/coach/programs`}
           icon={<IconChart />}
         />
-        <StatCard
-          label="WhatsApp"
-          value={convoCount}
-          href={`/${lang}/coach/whatsapp`}
-          icon={<IconChat />}
-        />
+        {showWhatsApp && (
+          <StatCard
+            label="WhatsApp"
+            value={convoCount}
+            href={`/${lang}/coach/whatsapp`}
+            icon={<IconChat />}
+          />
+        )}
         {isJorge && (
           <StatCard
             label="Consultations"
@@ -107,9 +111,11 @@ export default async function CoachDashboard({ params }: PageProps<"/[lang]/coac
       </section>
 
       <section className="flex flex-wrap gap-2">
-        <Link href={`/${lang}/coach/whatsapp`} className="text-xs rounded-full bg-[var(--surface)] border border-[var(--border)] px-3 py-1.5 hover:bg-[var(--surface-2)]">
-          💚 WhatsApp
-        </Link>
+        {showWhatsApp && (
+          <Link href={`/${lang}/coach/whatsapp`} className="text-xs rounded-full bg-[var(--surface)] border border-[var(--border)] px-3 py-1.5 hover:bg-[var(--surface-2)]">
+            💚 WhatsApp
+          </Link>
+        )}
         <Link href={`/${lang}/coach/templates`} className="text-xs rounded-full bg-[var(--surface)] border border-[var(--border)] px-3 py-1.5 hover:bg-[var(--surface-2)]">
           💬 Plantillas de mensajes
         </Link>

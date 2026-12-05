@@ -5,7 +5,7 @@ import { hasRole } from "@/lib/roles";
 import { getDictionary, hasLocale } from "../dictionaries";
 import HomeLink from "@/components/HomeLink";
 import { isJorge } from "@/lib/jorge";
-import { aiImportEnabled } from "@/lib/features";
+import { aiImportEnabled, whatsappEnabled } from "@/lib/features";
 import { getCoachContext } from "@/lib/coach-access";
 import { loadNotificationSummaries, type NotificationSummary } from "@/lib/coach-notifications";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
@@ -30,6 +30,7 @@ export default async function CoachLayout({
   const dict = await getDictionary(lang);
   const showLeads = isJorge(session);
   const showImport = aiImportEnabled();
+  const showWhatsApp = whatsappEnabled();
 
   // Notification bell: recent client-activity timestamps for the unread badge.
   // Scoped to the caller (admin sees all, coach sees their own roster). Guarded
@@ -56,7 +57,7 @@ export default async function CoachLayout({
     ...(showLeads ? [{ href: `/${lang}/admin/coaches`, label: "Coaches Area", highlight: true }] : []),
     ...(showLeads ? [{ href: `/${lang}/admin/catalog`, label: "🛍️ Catalog", highlight: true }] : []),
     ...(showLeads ? [{ href: `/${lang}/coach/marketing`, label: "📣 Marketing", highlight: true }, { href: `/${lang}/admin/ai-studio`, label: "AGON AI HQ", highlight: true }] : []),
-    { href: `/${lang}/coach/whatsapp`, label: "💚 WhatsApp" },
+    ...(showWhatsApp ? [{ href: `/${lang}/coach/whatsapp`, label: "💚 WhatsApp" }] : []),
     { href: `/${lang}/coach/profile`, label: dict.nav.profile },
     { href: `/${lang}/account`, label: dict.nav.account },
   ];
@@ -107,7 +108,7 @@ export default async function CoachLayout({
                 📣 Marketing
               </Link>
             )}
-            <Link href={`/${lang}/coach/whatsapp`} className={navLink}>💚 WhatsApp</Link>
+            {showWhatsApp && <Link href={`/${lang}/coach/whatsapp`} className={navLink}>💚 WhatsApp</Link>}
             <Link href={`/${lang}/coach/profile`} className={navLink}>{dict.nav.profile}</Link>
             <Link href={`/${lang}/account`} className={navLink}>{dict.nav.account}</Link>
           </nav>

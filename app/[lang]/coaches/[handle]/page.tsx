@@ -6,6 +6,7 @@ import { getDictionary, hasLocale } from "../../dictionaries";
 import PublicHeader from "@/components/ui/PublicHeader";
 import { Card, Pill, Button } from "@/components/ui/Card";
 import CoverageMap from "@/components/CoverageMap";
+import { whatsappEnabled } from "@/lib/features";
 
 export default async function PublicCoachProfile({ params }: PageProps<"/[lang]/coaches/[handle]">) {
   const { lang, handle } = await params;
@@ -96,13 +97,16 @@ export default async function PublicCoachProfile({ params }: PageProps<"/[lang]/
           </Card>
         )}
 
-        <Card>
-          <h2 className="text-lg font-semibold mb-3">{dict.directory.contact}</h2>
-          <form action={startConversation} className="space-y-3">
-            <textarea name="body" rows={4} required placeholder={dict.directory.contactPlaceholder} className="w-full rounded-xl border border-[var(--border)] bg-white px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[var(--primary-soft)] focus:border-[var(--primary)]" />
-            <Button type="submit">{dict.directory.sendMessage}</Button>
-          </form>
-        </Card>
+        {/* Contact CTA hands off to WhatsApp — hidden while WhatsApp is shelved. */}
+        {whatsappEnabled() && (
+          <Card>
+            <h2 className="text-lg font-semibold mb-3">{dict.directory.contact}</h2>
+            <form action={startConversation} className="space-y-3">
+              <textarea name="body" rows={4} required placeholder={dict.directory.contactPlaceholder} className="w-full rounded-xl border border-[var(--border)] bg-white px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[var(--primary-soft)] focus:border-[var(--primary)]" />
+              <Button type="submit">{dict.directory.sendMessage}</Button>
+            </form>
+          </Card>
+        )}
 
         {coach.reviews.length > 0 && (
           <Card>

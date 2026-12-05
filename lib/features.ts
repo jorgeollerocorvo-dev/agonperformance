@@ -13,3 +13,15 @@ export function aiImportEnabled(): boolean {
 export function aiProgramGenEnabled(): boolean {
   return process.env.AI_PROGRAM_GEN_ENABLED !== "false";
 }
+
+/**
+ * WhatsApp integration (coach control panel, "talk to coach" hand-offs, nav
+ * links, public contact CTA). HIDDEN by default — product decision to shelve
+ * it for now without deleting any code. The pages, lib helpers and webhook all
+ * stay intact; only the UI entry points are gated on this flag, so flipping it
+ * back on (set WHATSAPP_ENABLED=true, or change this default) restores
+ * everything. Defaults OFF unless explicitly enabled.
+ */
+export function whatsappEnabled(): boolean {
+  return process.env.WHATSAPP_ENABLED === "true";
+}

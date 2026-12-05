@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { getCoachWhatsAppUrlForAthlete } from "@/lib/whatsapp-link";
+import { whatsappEnabled } from "@/lib/features";
 
 /**
  * "Talk to coach" is now a straight WhatsApp hand-off. We resolve the
@@ -9,6 +10,8 @@ import { getCoachWhatsAppUrlForAthlete } from "@/lib/whatsapp-link";
  */
 export default async function TalkToCoach({ params }: PageProps<"/[lang]/athlete/talk">) {
   const { lang } = await params;
+  // WhatsApp is shelved (hidden) — bounce back to the athlete home instead.
+  if (!whatsappEnabled()) redirect(`/${lang}/athlete`);
   const session = await auth();
   if (!session?.user?.id) redirect(`/${lang}/login`);
 
