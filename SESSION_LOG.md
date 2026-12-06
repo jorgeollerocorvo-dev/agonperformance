@@ -4,7 +4,7 @@ A rolling summary of what was built and decided across the long Claude Code
 sessions, so the state is portable: clone the repo on any device, read this
 file, resume. Append new sessions at the top; keep older entries for context.
 
-Last updated: 2026-12-05
+Last updated: 2026-12-06
 
 ## Where to look first
 
@@ -15,6 +15,67 @@ Last updated: 2026-12-05
 | How do I move hosting to Vercel? | `MIGRATION.md` |
 | What's the competitor + design-tool audit? | `reports/Agon Performance app audit 2026.md` |
 | What's the status of each marketing play? | `/en/coach/marketing` (Jorge-only in-app) |
+| What line-style icons can I reuse? | `components/ui/icons.tsx` |
+
+## 2026-12-06 · Records board, admin hub, line-style icons
+
+Worked the previous stretch's punch list, step by step. All committed & pushed
+(`main` ← `feat/nature-diet-demo`, Railway auto-deploys).
+
+### 1. Records board (per-movement PRs) — coach + client
+- Reworked `components/EvolutionChart.tsx` from a grid of mini charts into a
+  scannable PR board (shared by `/coach/athletes/[id]/evolution` and
+  `/athlete/evolution`, which now pass a `lang` prop).
+- Each movement = a record tile: current PR/best big, date set, and "progress
+  since your first entry" (direction-aware — faster is better for time). "Nuevo
+  PR" badge when the best is <=21 days old; a summary line counts recent PRs.
+- Search by name, sort (recent / best progress / A–Z), "Todos" + category tabs.
+- Perf (STANDARDS #2): inline-SVG sparkline per tile (no recharts per card);
+  the full recharts chart + dated history list mount only on expand, animation
+  off. Time charts keep the reversed Y-axis so improvement reads upward.
+- Pure read-only over `loadAthleteEvolution`; no schema/data-flow change.
+
+### 2. Admin / owner hub (Jorge-only)
+- NEW `app/[lang]/admin/page.tsx` — the `/admin` landing used to 404 (only a
+  layout existed). Dashboard with live counts (coaches, clients, active
+  programs, new leads, upcoming consults) + nav cards. Wired into the admin
+  header/nav + mobile menu so "/ Admin" is reachable.
+- Coaches Area (`/admin/coaches`) now also creates a **client** and assigns it
+  to any coach via a dropdown (not just coaches). New `createClientForCoach`
+  action mirrors the proven coach-side `createAthlete` save path (unique
+  athleteKey, optional CLIENT login, `clientNumber = max+1` within the TARGET
+  roster, atomic User+Athlete+AthleteLink; all validation before the tx).
+
+### 3. Line-style icons ("el catalog" = unify icons, per the user)
+- NEW `components/ui/icons.tsx` — one line-style icon set (Grid, Bell, Users,
+  User, Calendar, Clipboard, Upload, Dumbbell, Inbox, Clock, ShoppingBag,
+  Megaphone, Sparkles, Heart, Settings, Star, Trash, Plus). Plain SVGs, no
+  "use client", sized via className, colored via currentColor. USE THIS for any
+  new UI icon instead of an emoji.
+- `MobileMenuItem` gained an optional `icon`; coach/athlete/admin mobile drawers
+  now render a line icon per row. Desktop pills dropped their emoji
+  (🛍️ 📣 💚 ⭐ 🔔) for clean text. `CoachSidebarItem` uses Users/Clipboard icons.
+  `admin/page.tsx` imports its icons from the shared library.
+- SCOPE: navigation chrome only. ~90 files still contain intentional,
+  content-level emoji (check-in mood faces, flags, status ✓/✕, arrows,
+  marketing copy) — left as-is. Next unification candidates if wanted: button
+  icons (🗑 delete, ➕ add) and section-header emoji across pages.
+
+### Decisions this session (from the user)
+- "el catalog" meant **unify icons to line-style** (not the shop Catalog page
+  nor the movements library).
+- Client/athlete notification bell: **NO for now** — notification center stays
+  coach-side only.
+
+### Still open
+- **Demo re-seed (item 4)** — blocked on the user: needs `railway login` (CLI
+  not logged in in cloud sessions) + the established demo password. Then, from
+  a logged-in shell:
+  `railway run npx tsx scripts/seed_nature_diet_demo.ts demo@agonperformance.com <password>`
+  (omit the date → defaults to today in Qatar time; never commit the password).
+- Verify (signed in as Jorge) the notification dropdown with real client data
+  and the demo client's profile reachability — needs the user to sign in
+  (production-password rule: don't type passwords into the Railway host).
 
 ## 2026-12-02 → 2026-12-05 · Multi-coach, notifications, WhatsApp shelved
 
