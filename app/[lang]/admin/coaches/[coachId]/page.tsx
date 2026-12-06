@@ -13,13 +13,15 @@ export default async function CoachDetailPage({
   searchParams,
 }: {
   params: Promise<{ lang: string; coachId: string }>;
-  searchParams?: Promise<{ reassigned?: string; reassignNoop?: string; reassignError?: string }>;
+  searchParams?: Promise<{ reassigned?: string; reassignNoop?: string; reassignError?: string; coachCreated?: string; clientCreated?: string }>;
 }) {
   const { lang, coachId } = await params;
   const sp = (await searchParams) ?? {};
   const reassignedMsg = typeof sp.reassigned === "string" ? decodeURIComponent(sp.reassigned) : null;
   const reassignNoop = sp.reassignNoop === "1";
   const reassignError = typeof sp.reassignError === "string" ? decodeURIComponent(sp.reassignError) : null;
+  const coachCreated = sp.coachCreated === "1";
+  const clientCreated = typeof sp.clientCreated === "string" ? decodeURIComponent(sp.clientCreated) : null;
   if (!hasLocale(lang)) notFound();
 
   const dict = await getDictionary(lang);
@@ -69,6 +71,16 @@ export default async function CoachDetailPage({
   return (
     <div className="space-y-8">
       {/* Flash messages */}
+      {coachCreated && (
+        <div className="rounded-lg bg-[var(--success-soft)] border border-[var(--success)]/30 px-3 py-2 text-sm text-[var(--success)]">
+          ✓ Coach created.
+        </div>
+      )}
+      {clientCreated && (
+        <div className="rounded-lg bg-[var(--success-soft)] border border-[var(--success)]/30 px-3 py-2 text-sm text-[var(--success)]">
+          ✓ Client created: {clientCreated}
+        </div>
+      )}
       {reassignedMsg && (
         <div className="rounded-lg bg-[var(--success-soft)] border border-[var(--success)]/30 px-3 py-2 text-sm text-[var(--success)]">
           ✓ Reassigned: {reassignedMsg}

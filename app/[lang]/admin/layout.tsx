@@ -28,6 +28,7 @@ export default async function AdminLayout({
   const navLink = "px-3 py-1.5 rounded-full text-sm text-[var(--ink-muted)] hover:text-[var(--ink)] hover:bg-[var(--surface-2)]";
 
   const items: MobileMenuItem[] = [
+    { href: `/${lang}/admin`, label: "Admin home" },
     { href: `/${lang}/admin/coaches`, label: "Coaches Area" },
     { href: `/${lang}/admin/catalog`, label: "🛍️ Catalog" },
     { href: `/${lang}/admin/ai-studio`, label: "AGON AI HQ" },
@@ -50,10 +51,13 @@ export default async function AdminLayout({
           <Link href={`/${lang}/coach`} className="font-semibold tracking-tight">
             {dict.brand}
           </Link>
-          <span className="text-[var(--ink-muted)] text-sm">/ Admin</span>
+          <Link href={`/${lang}/admin`} className="text-[var(--ink-muted)] text-sm hover:text-[var(--ink)]">/ Admin</Link>
 
           {/* Desktop nav */}
           <nav className="hidden sm:flex gap-1 ml-2">
+            <Link href={`/${lang}/admin`} className={navLink}>
+              Home
+            </Link>
             <Link href={`/${lang}/admin/coaches`} className={navLink}>
               Coaches Area
             </Link>
