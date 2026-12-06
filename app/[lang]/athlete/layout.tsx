@@ -14,6 +14,7 @@ import HomeLink from "@/components/HomeLink";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import MobileMenu, { type MobileMenuItem } from "@/components/MobileMenu";
 import { whatsappEnabled } from "@/lib/features";
+import { ClipboardIcon, CalendarIcon, HeartIcon, SettingsIcon } from "@/components/ui/icons";
 
 export default async function AthleteLayout({
   children,
@@ -47,10 +48,10 @@ export default async function AthleteLayout({
 
   // Lean nav: Today + Calendar + (WhatsApp, when enabled) + Account.
   const items: MobileMenuItem[] = [
-    { href: `/${lang}/athlete`, label: dict.nav.today },
-    { href: `/${lang}/athlete/calendar`, label: dict.nav.calendar ?? "Calendar" },
-    ...(showWhatsApp ? [{ href: whatsappHref ?? `/${lang}/athlete/talk`, label: "WhatsApp" }] : []),
-    { href: `/${lang}/account`, label: dict.nav.account },
+    { href: `/${lang}/athlete`, label: dict.nav.today, icon: <ClipboardIcon className="w-5 h-5" /> },
+    { href: `/${lang}/athlete/calendar`, label: dict.nav.calendar ?? "Calendar", icon: <CalendarIcon className="w-5 h-5" /> },
+    ...(showWhatsApp ? [{ href: whatsappHref ?? `/${lang}/athlete/talk`, label: "WhatsApp", icon: <HeartIcon className="w-5 h-5" /> }] : []),
+    { href: `/${lang}/account`, label: dict.nav.account, icon: <SettingsIcon className="w-5 h-5" /> },
   ];
 
   const logoutForm = (
@@ -73,9 +74,9 @@ export default async function AthleteLayout({
             <Link href={`/${lang}/athlete`} className={navLink}>{dict.nav.today}</Link>
             <Link href={`/${lang}/athlete/calendar`} className={navLink}>{dict.nav.calendar ?? "Calendar"}</Link>
             {showWhatsApp && (whatsappHref ? (
-              <a href={whatsappHref} target="_blank" rel="noreferrer" className={navLink}>💚 WhatsApp</a>
+              <a href={whatsappHref} target="_blank" rel="noreferrer" className={navLink}>WhatsApp</a>
             ) : (
-              <Link href={`/${lang}/athlete/talk`} className={navLink}>💚 WhatsApp</Link>
+              <Link href={`/${lang}/athlete/talk`} className={navLink}>WhatsApp</Link>
             ))}
             <Link href={`/${lang}/account`} className={navLink}>{dict.nav.account}</Link>
           </nav>

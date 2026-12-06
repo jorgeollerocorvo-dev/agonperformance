@@ -7,6 +7,7 @@ import HomeLink from "@/components/HomeLink";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import AccountLogoutButton from "@/components/AccountLogoutButton";
 import MobileMenu, { type MobileMenuItem } from "@/components/MobileMenu";
+import { GridIcon, UsersIcon, ShoppingBagIcon, SparklesIcon, StarIcon, SettingsIcon } from "@/components/ui/icons";
 
 export default async function AdminLayout({
   children,
@@ -28,13 +29,13 @@ export default async function AdminLayout({
   const navLink = "px-3 py-1.5 rounded-full text-sm text-[var(--ink-muted)] hover:text-[var(--ink)] hover:bg-[var(--surface-2)]";
 
   const items: MobileMenuItem[] = [
-    { href: `/${lang}/admin`, label: "Admin home" },
-    { href: `/${lang}/admin/coaches`, label: "Coaches Area" },
-    { href: `/${lang}/admin/catalog`, label: "🛍️ Catalog" },
-    { href: `/${lang}/admin/ai-studio`, label: "AGON AI HQ" },
-    { href: `/${lang}/admin/testimonials`, label: "⭐ Testimonials" },
-    { href: `/${lang}/coach`, label: dict.coach.dashboard ?? "Coach Dashboard" },
-    { href: `/${lang}/account`, label: dict.nav.account ?? "Account" },
+    { href: `/${lang}/admin`, label: "Admin home", icon: <GridIcon className="w-5 h-5" /> },
+    { href: `/${lang}/admin/coaches`, label: "Coaches Area", icon: <UsersIcon className="w-5 h-5" /> },
+    { href: `/${lang}/admin/catalog`, label: "Catalog", icon: <ShoppingBagIcon className="w-5 h-5" /> },
+    { href: `/${lang}/admin/ai-studio`, label: "AGON AI HQ", icon: <SparklesIcon className="w-5 h-5" /> },
+    { href: `/${lang}/admin/testimonials`, label: "Testimonials", icon: <StarIcon className="w-5 h-5" /> },
+    { href: `/${lang}/coach`, label: dict.coach.dashboard ?? "Coach Dashboard", icon: <GridIcon className="w-5 h-5" /> },
+    { href: `/${lang}/account`, label: dict.nav.account ?? "Account", icon: <SettingsIcon className="w-5 h-5" /> },
   ];
 
   const logoutForm = (

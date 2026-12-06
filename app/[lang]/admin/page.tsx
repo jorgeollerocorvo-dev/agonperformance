@@ -5,6 +5,17 @@ import { prisma } from "@/lib/prisma";
 import { isJorge } from "@/lib/jorge";
 import { getDictionary, hasLocale } from "../dictionaries";
 import { Card, StatCard } from "@/components/ui/Card";
+import {
+  UsersIcon,
+  UserIcon,
+  ShoppingBagIcon,
+  SparklesIcon,
+  StarIcon,
+  GridIcon,
+  CalendarIcon,
+  InboxIcon,
+  ClockIcon,
+} from "@/components/ui/icons";
 
 export default async function AdminHomePage({ params }: PageProps<"/[lang]/admin">) {
   const { lang } = await params;
@@ -39,13 +50,13 @@ export default async function AdminHomePage({ params }: PageProps<"/[lang]/admin
       href: `/${lang}/admin/catalog`,
       title: "Catalog",
       desc: "Manage shop products, variants and images.",
-      icon: <TagIcon />,
+      icon: <ShoppingBagIcon />,
     },
     {
       href: `/${lang}/admin/ai-studio`,
       title: "AGON AI HQ",
       desc: "Marketing studio — generate and publish AI content.",
-      icon: <SparkIcon />,
+      icon: <SparklesIcon />,
     },
     {
       href: `/${lang}/admin/testimonials`,
@@ -101,92 +112,5 @@ export default async function AdminHomePage({ params }: PageProps<"/[lang]/admin
         </div>
       </section>
     </div>
-  );
-}
-
-/* Inline line-style icons (match the app's line-icon direction, token-colored). */
-function iconProps() {
-  return {
-    width: 20,
-    height: 20,
-    viewBox: "0 0 24 24",
-    fill: "none",
-    stroke: "currentColor",
-    strokeWidth: 1.8,
-    strokeLinecap: "round" as const,
-    strokeLinejoin: "round" as const,
-    "aria-hidden": true,
-  };
-}
-function UsersIcon() {
-  return (
-    <svg {...iconProps()}>
-      <path d="M16 19v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1" />
-      <circle cx="9" cy="7" r="3" />
-      <path d="M22 19v-1a4 4 0 0 0-3-3.87M16 4.13A4 4 0 0 1 16 11.5" />
-    </svg>
-  );
-}
-function UserIcon() {
-  return (
-    <svg {...iconProps()}>
-      <path d="M19 20v-1a5 5 0 0 0-5-5H9a5 5 0 0 0-5 5v1" />
-      <circle cx="11.5" cy="7" r="3.5" />
-    </svg>
-  );
-}
-function TagIcon() {
-  return (
-    <svg {...iconProps()}>
-      <path d="M3 7v4.5a2 2 0 0 0 .6 1.4l7.5 7.5a2 2 0 0 0 2.8 0l4.1-4.1a2 2 0 0 0 0-2.8l-7.5-7.5A2 2 0 0 0 11.5 3H5a2 2 0 0 0-2 2Z" />
-      <circle cx="7.5" cy="7.5" r="1.2" />
-    </svg>
-  );
-}
-function SparkIcon() {
-  return (
-    <svg {...iconProps()}>
-      <path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18" />
-    </svg>
-  );
-}
-function StarIcon() {
-  return (
-    <svg {...iconProps()}>
-      <path d="m12 3 2.6 5.5 6 .8-4.4 4.1 1.1 6-5.3-2.9-5.3 2.9 1.1-6L3.4 9.3l6-.8Z" />
-    </svg>
-  );
-}
-function GridIcon() {
-  return (
-    <svg {...iconProps()}>
-      <rect x="3" y="3" width="7" height="7" rx="1.5" />
-      <rect x="14" y="3" width="7" height="7" rx="1.5" />
-      <rect x="3" y="14" width="7" height="7" rx="1.5" />
-      <rect x="14" y="14" width="7" height="7" rx="1.5" />
-    </svg>
-  );
-}
-function CalendarIcon() {
-  return (
-    <svg {...iconProps()}>
-      <rect x="3" y="4.5" width="18" height="16" rx="2" />
-      <path d="M3 9h18M8 3v3M16 3v3" />
-    </svg>
-  );
-}
-function InboxIcon() {
-  return (
-    <svg {...iconProps()}>
-      <path d="M3 13h5l1.5 2.5h5L21 13M3 13l3-8h12l3 8M3 13v5a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5" />
-    </svg>
-  );
-}
-function ClockIcon() {
-  return (
-    <svg {...iconProps()}>
-      <circle cx="12" cy="12" r="9" />
-      <path d="M12 7v5l3 2" />
-    </svg>
   );
 }

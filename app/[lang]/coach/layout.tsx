@@ -12,6 +12,22 @@ import LanguageSwitcher from "@/components/LanguageSwitcher";
 import MobileMenu, { type MobileMenuItem } from "@/components/MobileMenu";
 import AccountLogoutButton from "@/components/AccountLogoutButton";
 import NotificationBell from "@/components/NotificationBell";
+import {
+  GridIcon,
+  BellIcon,
+  UsersIcon,
+  CalendarIcon,
+  UploadIcon,
+  DumbbellIcon,
+  InboxIcon,
+  ClockIcon,
+  ShoppingBagIcon,
+  MegaphoneIcon,
+  SparklesIcon,
+  HeartIcon,
+  UserIcon,
+  SettingsIcon,
+} from "@/components/ui/icons";
 
 export default async function CoachLayout({
   children,
@@ -46,20 +62,20 @@ export default async function CoachLayout({
   const navLink = "px-3 py-1.5 rounded-full text-sm text-[var(--ink-muted)] hover:text-[var(--ink)] hover:bg-[var(--surface-2)]";
 
   const items: MobileMenuItem[] = [
-    { href: `/${lang}/coach`, label: dict.coach.dashboard },
-    { href: `/${lang}/coach/notifications`, label: "🔔 Notificaciones" },
-    { href: `/${lang}/coach/athletes`, label: dict.nav.athletes },
-    { href: `/${lang}/coach/programs`, label: dict.nav.programs },
-    ...(showImport ? [{ href: `/${lang}/coach/import`, label: dict.nav.import ?? "Import" }] : []),
-    { href: `/${lang}/coach/movements`, label: dict.nav.movements ?? "Movements" },
-    ...(showLeads ? [{ href: `/${lang}/coach/leads`, label: dict.nav.leads ?? "Leads", highlight: true }] : []),
-    ...(showLeads ? [{ href: `/${lang}/coach/consultations`, label: "Consultations", highlight: true }] : []),
-    ...(showLeads ? [{ href: `/${lang}/admin/coaches`, label: "Coaches Area", highlight: true }] : []),
-    ...(showLeads ? [{ href: `/${lang}/admin/catalog`, label: "🛍️ Catalog", highlight: true }] : []),
-    ...(showLeads ? [{ href: `/${lang}/coach/marketing`, label: "📣 Marketing", highlight: true }, { href: `/${lang}/admin/ai-studio`, label: "AGON AI HQ", highlight: true }] : []),
-    ...(showWhatsApp ? [{ href: `/${lang}/coach/whatsapp`, label: "💚 WhatsApp" }] : []),
-    { href: `/${lang}/coach/profile`, label: dict.nav.profile },
-    { href: `/${lang}/account`, label: dict.nav.account },
+    { href: `/${lang}/coach`, label: dict.coach.dashboard, icon: <GridIcon className="w-5 h-5" /> },
+    { href: `/${lang}/coach/notifications`, label: "Notificaciones", icon: <BellIcon className="w-5 h-5" /> },
+    { href: `/${lang}/coach/athletes`, label: dict.nav.athletes, icon: <UsersIcon className="w-5 h-5" /> },
+    { href: `/${lang}/coach/programs`, label: dict.nav.programs, icon: <CalendarIcon className="w-5 h-5" /> },
+    ...(showImport ? [{ href: `/${lang}/coach/import`, label: dict.nav.import ?? "Import", icon: <UploadIcon className="w-5 h-5" /> }] : []),
+    { href: `/${lang}/coach/movements`, label: dict.nav.movements ?? "Movements", icon: <DumbbellIcon className="w-5 h-5" /> },
+    ...(showLeads ? [{ href: `/${lang}/coach/leads`, label: dict.nav.leads ?? "Leads", highlight: true, icon: <InboxIcon className="w-5 h-5" /> }] : []),
+    ...(showLeads ? [{ href: `/${lang}/coach/consultations`, label: "Consultations", highlight: true, icon: <ClockIcon className="w-5 h-5" /> }] : []),
+    ...(showLeads ? [{ href: `/${lang}/admin/coaches`, label: "Coaches Area", highlight: true, icon: <UsersIcon className="w-5 h-5" /> }] : []),
+    ...(showLeads ? [{ href: `/${lang}/admin/catalog`, label: "Catalog", highlight: true, icon: <ShoppingBagIcon className="w-5 h-5" /> }] : []),
+    ...(showLeads ? [{ href: `/${lang}/coach/marketing`, label: "Marketing", highlight: true, icon: <MegaphoneIcon className="w-5 h-5" /> }, { href: `/${lang}/admin/ai-studio`, label: "AGON AI HQ", highlight: true, icon: <SparklesIcon className="w-5 h-5" /> }] : []),
+    ...(showWhatsApp ? [{ href: `/${lang}/coach/whatsapp`, label: "WhatsApp", icon: <HeartIcon className="w-5 h-5" /> }] : []),
+    { href: `/${lang}/coach/profile`, label: dict.nav.profile, icon: <UserIcon className="w-5 h-5" /> },
+    { href: `/${lang}/account`, label: dict.nav.account, icon: <SettingsIcon className="w-5 h-5" /> },
   ];
 
   const logoutForm = (
@@ -100,15 +116,15 @@ export default async function CoachLayout({
             )}
             {showLeads && (
               <Link href={`/${lang}/admin/catalog`} className={`${navLink} text-[var(--primary)]`}>
-                🛍️ Catalog
+                Catalog
               </Link>
             )}
             {showLeads && (
               <Link href={`/${lang}/coach/marketing`} className={`${navLink} text-[var(--primary)]`}>
-                📣 Marketing
+                Marketing
               </Link>
             )}
-            {showWhatsApp && <Link href={`/${lang}/coach/whatsapp`} className={navLink}>💚 WhatsApp</Link>}
+            {showWhatsApp && <Link href={`/${lang}/coach/whatsapp`} className={navLink}>WhatsApp</Link>}
             <Link href={`/${lang}/coach/profile`} className={navLink}>{dict.nav.profile}</Link>
             <Link href={`/${lang}/account`} className={navLink}>{dict.nav.account}</Link>
           </nav>

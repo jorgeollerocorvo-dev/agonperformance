@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { UsersIcon, ClipboardIcon } from "@/components/ui/icons";
 
 interface CoachSidebarItemProps {
   coach: {
@@ -22,8 +23,8 @@ export default function CoachSidebarItem({ coach, lang }: CoachSidebarItemProps)
           <div className="text-xs text-[var(--ink-muted)] mt-0.5">{coach.user.email}</div>
         )}
         <div className="text-xs text-[var(--ink-subtle)] mt-2 flex gap-3">
-          <span>👥 {athleteCount}</span>
-          <span>📋 {programCount}</span>
+          <span className="inline-flex items-center gap-1"><UsersIcon className="w-3.5 h-3.5" /> {athleteCount}</span>
+          <span className="inline-flex items-center gap-1"><ClipboardIcon className="w-3.5 h-3.5" /> {programCount}</span>
         </div>
       </div>
     </Link>

@@ -9,6 +9,7 @@ export type MobileMenuItem = {
   href: string;
   label: string;
   highlight?: boolean;
+  icon?: React.ReactNode;
 };
 
 /**
@@ -74,7 +75,7 @@ export default function MobileMenu({
               <Link
                 key={it.href}
                 href={it.href}
-                className={`block px-4 py-3 text-base ${
+                className={`flex items-center gap-3 px-4 py-3 text-base ${
                   active
                     ? "bg-[var(--primary-soft)] text-[var(--primary)] font-semibold"
                     : it.highlight
@@ -82,7 +83,8 @@ export default function MobileMenu({
                     : "hover:bg-[var(--surface-2)]"
                 }`}
               >
-                {it.label}
+                {it.icon && <span className="shrink-0 text-[var(--ink-muted)]">{it.icon}</span>}
+                <span>{it.label}</span>
               </Link>
             );
           })}
