@@ -195,15 +195,33 @@ function addDaysUtc(base: Date, days: number): Date {
 
 async function main() {
   const [, , email, password, startDateArg] = process.argv;
-  if (!email || !password) {
+  if (!email) {
     console.error(
-      "Usage: npx tsx scripts/seed_nature_diet_demo.ts <email> <password> [startDate YYYY-MM-DD]",
+      "Usage: npx tsx scripts/seed_nature_diet_demo.ts <email> <password|-> [startDate YYYY-MM-DD]\n" +
+        "  password   set the login password. Pass '-' to KEEP the existing password\n" +
+        "             (re-seed the program/content without changing the login).",
     );
     process.exit(1);
   }
 
+  // Password handling (Standard #1: never silently clobber a saved login).
+  // - a real value  -> set/replace the password
+  // - "-" or omitted -> keep the existing password; required for a brand-new user
+  const keepPassword = !password || password === "-";
   const startDate = parseDateArg(startDateArg);
-  const passwordHash = await bcrypt.hash(password, 10);
+  const existingUser = await prisma.user.findUnique({
+    where: { email },
+    select: { id: true, passwordHash: true },
+  });
+  if (keepPassword && (!existingUser || !existingUser.passwordHash)) {
+    console.error(
+      `User ${email} has no saved password yet — pass an explicit password to create the login ` +
+        `(use '-' only to preserve an existing one).`,
+    );
+    process.exit(1);
+  }
+  // undefined => leave passwordHash untouched in the upsert update branch
+  const passwordHash = keepPassword ? undefined : await bcrypt.hash(password, 10);
 
   // Resolve Jorge's coach profile first — the script is useless if the
   // target coach isn't there.
