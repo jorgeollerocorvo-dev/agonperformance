@@ -32,6 +32,7 @@ interface ResolveResult {
   skipped: number;
   missed: number;
   locked_skipped: number;
+  remaining: number;
   duration_seconds: number;
   movements: Array<{
     code: string;
@@ -122,6 +123,12 @@ export async function POST(req: Request): Promise<NextResponse<ResolveResult | {
       where: { videoLocked: true },
     });
 
+    // How many movements still need a video after this batch — lets the admin
+    // UI loop batch-by-batch until the library is fully resolved.
+    const remaining = await prisma.movement.count({
+      where: { isActive: true, videoUrl: null, videoLocked: false },
+    });
+
     const duration = (Date.now() - startTime) / 1000;
 
     const result: ResolveResult = {
@@ -130,6 +137,7 @@ export async function POST(req: Request): Promise<NextResponse<ResolveResult | {
       skipped: 0,
       missed,
       locked_skipped: locked,
+      remaining,
       duration_seconds: duration,
       movements,
       dry_run: dryRun,
