@@ -17,6 +17,7 @@ import { reassignAthleteToCoach } from "../../../admin/coaches/[coachId]/actions
 import { isJorge } from "@/lib/jorge";
 import { getCoachContext, athleteScope } from "@/lib/coach-access";
 import Tabs from "@/components/Tabs";
+import ClientPasswordPanel from "./ClientPasswordPanel";
 
 async function deleteProgramAction(formData: FormData) {
   "use server";
@@ -195,21 +196,6 @@ export default async function AthleteDetail({ params, searchParams }: PageProps<
     redirect(`/${langParam}/coach/athletes/${athleteId}?loginCreated=1`);
   }
 
-  async function resetAthletePassword(formData: FormData) {
-    "use server";
-    const s = await auth();
-    if (!s?.user?.id) return;
-    const actx = await getCoachContext(s);
-    if (!actx.coachProfile) return;
-    const a = await prisma.athlete.findFirst({ where: { id, ...athleteScope(actx) }, include: { user: true } });
-    if (!a?.user) return;
-    const password = String(formData.get("newPassword") ?? "");
-    if (password.length < 6) redirect(`/${lang}/coach/athletes/${id}?loginErr=short`);
-    const hash = await bcrypt.hash(password, 10);
-    await prisma.user.update({ where: { id: a.user.id }, data: { passwordHash: hash } });
-    redirect(`/${lang}/coach/athletes/${id}?passwordReset=1`);
-  }
-
   async function importProgramForAthlete(formData: FormData) {
     "use server";
     // Force athleteId to this page's athlete — coach can't accidentally assign to another
@@ -328,20 +314,28 @@ export default async function AthleteDetail({ params, searchParams }: PageProps<
 
         {athlete.user ? (
           <>
-            <p className="text-sm text-[var(--ink-muted)] mb-3">
-              {dict.coach.loginInfo ?? "This athlete already has a login. They can change their password themselves at /account."}
-              <span className="block mt-1">{dict.auth.email}: <code className="bg-[var(--surface-2)] px-1.5 py-0.5 rounded">{athlete.user.email}</code></span>
-            </p>
-            <details>
-              <summary className="cursor-pointer text-sm text-[var(--primary)] hover:underline">{dict.coach.resetPassword ?? "Reset their password"}</summary>
-              <form action={resetAthletePassword} className="mt-3 flex gap-2 items-end flex-wrap">
-                <label className="text-sm flex-1 min-w-44">
-                  <span className="block text-xs text-[var(--ink-muted)] mb-1">{dict.coach.newPassword ?? "New password (min 6)"}</span>
-                  <input type="text" name="newPassword" minLength={6} required className={inputCls} />
-                </label>
-                <Button type="submit" size="sm">{dict.coach.save}</Button>
-              </form>
-            </details>
+            <ClientPasswordPanel
+              athleteId={id}
+              email={athlete.user.email}
+              labels={{
+                title: lang === "es" ? "Acceso del cliente" : "Client login & password",
+                emailLabel: dict.auth.email ?? "Email",
+                cantShowOld:
+                  lang === "es"
+                    ? "Ya hay una contraseña guardada y está cifrada, así que la anterior no se puede mostrar. Puedes establecer una nueva aquí."
+                    : "A password is already set and stored encrypted, so the old one can't be shown. You can set a new one here.",
+                newPassword: dict.coach.newPassword ?? "New password (min 6)",
+                save: lang === "es" ? "Guardar contraseña" : "Save new password",
+                saving: lang === "es" ? "Guardando…" : "Saving…",
+                updatedFor: lang === "es" ? "Contraseña actualizada para" : "Password updated for",
+                copyExactly:
+                  lang === "es" ? "Contraseña nueva (cópiala tal cual):" : "New password (copy it exactly):",
+                loginHint:
+                  lang === "es"
+                    ? "Inicia sesión en /login con este correo y esta contraseña."
+                    : "Log in at /login with this email and this password.",
+              }}
+            />
           </>
         ) : (
           <>
