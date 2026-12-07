@@ -38,16 +38,23 @@ export default function MovementVideoPreview({
   name,
   ctaLabel,
   compact = false,
+  autoStart = false,
 }: {
   url?: string | null;
   name: string;
   ctaLabel: string;
   /** Small inline thumbnail (client workout card) instead of a big hero. */
   compact?: boolean;
+  /**
+   * Mount the player (muted) on load instead of waiting for a click. Used for
+   * the FIRST video of a session only — see STANDARD #2's documented exception.
+   * Muted is required: browsers block autoplay that has sound.
+   */
+  autoStart?: boolean;
 }) {
   const embedUrl = ytEmbed(url);
   const videoId = ytId(url);
-  const [playing, setPlaying] = useState(false);
+  const [playing, setPlaying] = useState(autoStart);
   const sizeCls = compact ? "max-w-[11rem]" : "max-w-2xl";
 
   // No specific YouTube video URL → gradient placeholder that links to YT search.
@@ -82,9 +89,12 @@ export default function MovementVideoPreview({
   const thumb = videoId ? `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg` : null;
 
   if (playing) {
-    // Append autoplay=1 ONLY here, after the user clicked. ytEmbed itself
-    // never includes autoplay (standard #2).
-    const url = `${embedUrl}${embedUrl.includes("?") ? "&" : "?"}autoplay=1`;
+    // autoplay=1 ONLY here (after a click, or autoStart for the first video).
+    // mute=1 is required so the browser actually starts it on a single tap
+    // instead of showing YouTube's own play button (the old "2 clicks" bug);
+    // it also keeps things quiet per standard #2. playsinline=1 prevents iOS
+    // from hijacking into fullscreen. ytEmbed itself never includes autoplay.
+    const url = `${embedUrl}${embedUrl.includes("?") ? "&" : "?"}autoplay=1&mute=1&playsinline=1`;
     return (
       <div className={`relative aspect-video ${compact ? "max-w-md" : "max-w-2xl"} rounded-xl overflow-hidden bg-black`}>
         <iframe

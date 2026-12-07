@@ -60,6 +60,12 @@ export default function SessionWorkout({
   const [newPRs, setNewPRs] = useState<{ name: string; from: number | null; to: number }[]>([]);
 
   const allMovements = useMemo(() => blocks.flatMap((b) => b.movements), [blocks]);
+  // The first movement that actually has a video — it auto-starts (muted) on
+  // load. All other videos stay one-tap. See STANDARD #2's documented exception.
+  const firstVideoId = useMemo(
+    () => allMovements.find((m) => m.videoUrl)?.id ?? null,
+    [allMovements],
+  );
 
   const update = (id: string, field: "load" | "reps" | "time" | "notes", val: string) => {
     setActuals((prev) => ({ ...prev, [id]: { ...(prev[id] ?? {}), [field]: val } }));
@@ -178,7 +184,7 @@ export default function SessionWorkout({
                   {/* Small video + inline log side by side on wider screens */}
                   <div className="mt-3 flex flex-col sm:flex-row gap-3">
                     <div className="shrink-0">
-                      <MovementVideoPreview url={m.videoUrl} name={m.name} ctaLabel={t.watch} compact />
+                      <MovementVideoPreview url={m.videoUrl} name={m.name} ctaLabel={t.watch} compact autoStart={m.id === firstVideoId} />
                     </div>
                     <div className="flex-1 grid grid-cols-3 gap-2">
                       <label className="text-xs">

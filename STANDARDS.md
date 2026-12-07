@@ -47,10 +47,17 @@ Program creation and viewing MUST feel instant. Videos load their thumbnails
 but DO NOT auto-play. Playback starts only when the coach or the athlete
 clicks.
 
-- No `autoplay` attribute on any `<video>` or YouTube iframe (default is
-  off; never pass `autoplay=1`).
+- Videos never autoplay with sound. When playback starts (on a click, or the
+  one documented exception below), the iframe is muted (`autoplay=1&mute=1`),
+  so a single tap starts it instead of leaving YouTube's play button showing,
+  and nothing ever makes noise unprompted. `ytEmbed()` itself still never
+  includes `autoplay`.
+- Documented exception (owner decision): on a session view, the FIRST movement
+  that has a video may auto-start **muted** on load (`autoStart` prop on
+  `MovementVideoPreview`, used only for that one video). Every other video stays
+  one-tap. This loads one extra iframe on open; keep it to the first video only.
 - Video iframes are lazy-loaded (`loading="lazy"`) and only mounted when the
-  user requests playback.
+  user requests playback (or, for the first session video, on load per above).
 - Thumbnails are static `img` tags against YouTube's thumbnail service
   (`https://i.ytimg.com/vi/{id}/hqdefault.jpg`) — zero third-party JS until
   playback.
