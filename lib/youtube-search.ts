@@ -16,48 +16,112 @@ const MAX_DURATION_SEC = 45; // hard preference
 const SOFT_DURATION_SEC = 90; // fallback if nothing ≤ 45s
 
 // Lower-case substrings of trusted fitness channels. If the video's channel name
-// contains any of these, it gets a big quality boost in the ranking.
+// contains any of these, it gets a big quality boost in the ranking. Curated
+// toward channels that publish clean, well-shot technique demos (not vlogs or
+// hype) across CrossFit, Olympic lifting, powerlifting, bodybuilding, gymnastics,
+// kettlebell and mobility — so the auto-resolver pulls from reputable coaches.
 const TRUSTED_CHANNELS: string[] = [
+  // CrossFit / conditioning / gymnastics
   "crossfit",
+  "rogue fitness",
+  "wodprep",
+  "wod prep",
+  "power monkey",
+  "gymnasticswod",
+  "gymnastics wod",
+  "pamela gagnon",
+  "the bar battalion",
+  "hwpo",
+  "mayhem athlete",
+  // Olympic weightlifting
+  "catalyst athletics",
+  "torokhtiy",
+  "oleksiy torokhtiy",
+  "weightlifting house",
+  "zack telander",
+  "clarence kennedy",
+  "juggernaut",
+  // Powerlifting / strength
   "squat university",
-  "athlean-x",
-  "athleanx",
-  "barbend",
-  "buff dudes",
-  "calisthenicmovement",
+  "starting strength",
+  "stronger by science",
+  "barbell medicine",
+  "alan thrall",
+  "untamed strength",
+  "brian alsruhe",
+  "alexander bromley",
   "kabuki strength",
-  "atg",
-  "knees over toes",
-  "pamela reif",
-  "chris heria",
+  "barbend",
+  // Bodybuilding / hypertrophy technique
   "jeff nippard",
   "renaissance periodization",
   "rp strength",
-  "matt does fitness",
-  "starting strength",
-  "stronger by science",
-  "tier three tactical",
-  "alan thrall",
-  "untamed strength",
+  "athlean-x",
+  "athleanx",
+  "biolayne",
+  "layne norton",
+  "jeremy ethier",
+  "built with science",
+  "house of hypertrophy",
+  "natural hypertrophy",
+  "geoffrey verity schofield",
+  "eugene teo",
   "scott herman",
-  "strongerrx",
+  "buff dudes",
+  "matt does fitness",
+  // Calisthenics / gymnastics strength
+  "calisthenicmovement",
+  "fitnessfaqs",
+  "chris heria",
+  "the bioneer",
+  // Kettlebell
+  "mark wildman",
+  "strongfirst",
+  "onnit",
+  "kettlebell kings",
+  // Mobility / flexibility / recovery
+  "atg",
+  "knees over toes",
+  "tom merrick",
+  "gmb fitness",
   "yoga with adriene",
   "pure barre",
+  // Coaching / accessory
+  "tier three tactical",
+  "strongerrx",
   "the body coach",
-  "hwpo",
-  "mayhem athlete",
 ];
 
-// Title substrings that usually indicate something we don't want
-// (compilations, fail comps, gym tours, transformations).
+// Title substrings that usually indicate something we don't want: not a clean
+// demo (compilations, vlogs, reactions) OR aggressive / clickbait / unsafe
+// content the owner asked us to keep out of a client-facing library.
 const TITLE_BLOCKLIST: string[] = [
+  // not a demo
   "compilation",
-  "fail",
-  "transformation",
   "gym tour",
   "what i eat",
   "vlog",
   "reaction",
+  "reacts",
+  "podcast",
+  "full workout",
+  "day in the life",
+  // aggressive / clickbait / unsafe / off-tone
+  "fail",
+  "injury",
+  "gone wrong",
+  "prank",
+  "cringe",
+  "roast",
+  "exposed",
+  "drama",
+  "mukbang",
+  "rant",
+  "clickbait",
+  "transformation",
+  "natty or not",
+  "steroid",
+  "sarms",
 ];
 
 type ParsedYouTubeResult = {
