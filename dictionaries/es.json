@@ -182,7 +182,9 @@
     "missed": "Pasado",
     "summary": "resumen",
     "completedLower": "completados",
-    "unmark": "Marcar como no hecho"
+    "unmark": "Marcar como no hecho",
+    "restDay": "Día de descanso",
+    "restDaySub": "Día de recuperación — nada que registrar. ¡Descansa! 💤"
   },
   "directory": {
     "browseCoaches": "Encuentra tu entrenador",

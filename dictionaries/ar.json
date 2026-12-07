@@ -182,7 +182,9 @@
     "missed": "فات",
     "summary": "ملخص",
     "completedLower": "مكتمل",
-    "unmark": "إلغاء الإكمال"
+    "unmark": "إلغاء الإكمال",
+    "restDay": "يوم راحة",
+    "restDaySub": "يوم تعافٍ — لا شيء لتسجيله. ارتَح! 💤"
   },
   "directory": {
     "browseCoaches": "اعثر على مدربك",

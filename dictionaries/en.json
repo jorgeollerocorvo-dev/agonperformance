@@ -182,7 +182,9 @@
     "missed": "Past",
     "summary": "summary",
     "completedLower": "completed",
-    "unmark": "Mark as not done"
+    "unmark": "Mark as not done",
+    "restDay": "Rest day",
+    "restDaySub": "Recovery day — nothing to log. Rest up! 💤"
   },
   "directory": {
     "browseCoaches": "Find your coach",

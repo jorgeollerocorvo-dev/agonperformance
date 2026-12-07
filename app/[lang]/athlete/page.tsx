@@ -7,6 +7,7 @@ import IntensityReview from "@/components/IntensityReview";
 import { ensureMovementVideoUrls } from "@/lib/youtube-search";
 import { isYoutubeSearch } from "@/lib/youtube";
 import { getDayNameFromDate } from "@/lib/day-utils";
+import { isRestDay } from "@/lib/rest-day";
 import Link from "next/link";
 import PushEnableButton from "@/components/PushEnableButton";
 import VisibilityRefresh from "@/components/VisibilityRefresh";
@@ -29,6 +30,35 @@ function SessionCard({
   const isCompleted = !!session.sessionLog;
   const dateStr = session.date.toISOString().slice(0, 10);
   const dayName = getDayNameFromDate(session.date);
+
+  // Rest day: show a compact badge on the day, no logging grid and no "how did
+  // it feel?" feedback — there is nothing to record and the full card would
+  // just eat space (owner decision).
+  if (isRestDay(session)) {
+    return (
+      <Card className={`${isToday ? "border-l-4 border-[var(--primary)] bg-[var(--primary-soft)] sm:bg-transparent" : ""}`}>
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-xs sm:text-sm text-[var(--ink-muted)] font-medium uppercase tracking-wide">{dayName}</span>
+              {isToday && (
+                <span className="inline-block px-2 py-0.5 text-xs font-bold rounded-full bg-[var(--primary)] text-white whitespace-nowrap">
+                  TODAY
+                </span>
+              )}
+            </div>
+            <div className="text-base sm:text-lg font-bold mt-1">{dateStr}</div>
+          </div>
+          <div className="text-right shrink-0">
+            <div className="text-sm sm:text-base font-bold flex items-center gap-1.5 justify-end">
+              <span>😴</span>{dict.athlete.restDay ?? "Rest day"}
+            </div>
+            <div className="text-xs text-[var(--ink-muted)] mt-0.5 max-w-[14rem]">{dict.athlete.restDaySub}</div>
+          </div>
+        </div>
+      </Card>
+    );
+  }
 
   return (
     <form action={saveSessionFeedback} className="space-y-4">

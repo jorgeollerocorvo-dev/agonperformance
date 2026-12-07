@@ -13,6 +13,7 @@ import { ensureMovementVideoUrls } from "@/lib/youtube-search";
 import { isYoutubeSearch } from "@/lib/youtube";
 import { saveSessionFeedback } from "./actions";
 import { loadAthleteEvolution } from "@/lib/athlete-evolution";
+import { isRestDay } from "@/lib/rest-day";
 
 export default async function SessionDetail({ params, searchParams }: PageProps<"/[lang]/athlete/session/[id]">) {
   const { lang, id } = await params;
@@ -40,35 +41,41 @@ export default async function SessionDetail({ params, searchParams }: PageProps<
   });
   if (!s) notFound();
 
+  // Rest day: nothing to log and no feedback to collect, so skip the video
+  // resolution + prior-best queries entirely and render a compact badge below.
+  const rest = isRestDay(s);
+
   // Resolve a real YouTube video URL for every movement on this session
   // (cached on the Movement row after first hit, parallelized).
   const resolvedVideoByMovement = new Map<string, string | null>();
-  type MovementContext = { id: string; movementId: string | null; name: string };
-  const targets: MovementContext[] = [];
-  for (const b of s.blocks) {
-    for (const m of b.movements) {
-      const p = (m.prescription ?? {}) as Record<string, unknown>;
-      const userUrl = typeof p.youtubeUrl === "string" ? p.youtubeUrl : null;
-      if (userUrl && !isYoutubeSearch(userUrl)) continue;
-      targets.push({ id: m.id, movementId: m.movementId, name: m.movement?.nameEn ?? m.customName ?? "exercise" });
-    }
-  }
-  const resolvedMap = await ensureMovementVideoUrls(
-    targets.map((t) => ({ key: t.id, movementId: t.movementId, fallbackName: t.name })),
-  );
-  for (const [id, url] of resolvedMap) resolvedVideoByMovement.set(id, url);
-
-  // Standard #4-ish: pre-compute each movement's prior best so PR detection is
-  // instant on save. We use the same evolution loader the charts read from,
-  // so "PR" means what the chart would show — one source of truth.
-  const prior = await loadAthleteEvolution(link.athleteId);
   const priorBestByName = new Map<string, number>();
-  for (const s of prior) {
-    if (s.metric !== "weight" || s.best?.weightKg == null) continue;
-    // Index under the canonical English name AND the series label (benchmark
-    // name) so renames or benchmark-matched movements still look up correctly.
-    priorBestByName.set(s.label.toLowerCase().trim(), s.best.weightKg);
-    priorBestByName.set(s.key.toLowerCase().trim(), s.best.weightKg);
+  if (!rest) {
+    type MovementContext = { id: string; movementId: string | null; name: string };
+    const targets: MovementContext[] = [];
+    for (const b of s.blocks) {
+      for (const m of b.movements) {
+        const p = (m.prescription ?? {}) as Record<string, unknown>;
+        const userUrl = typeof p.youtubeUrl === "string" ? p.youtubeUrl : null;
+        if (userUrl && !isYoutubeSearch(userUrl)) continue;
+        targets.push({ id: m.id, movementId: m.movementId, name: m.movement?.nameEn ?? m.customName ?? "exercise" });
+      }
+    }
+    const resolvedMap = await ensureMovementVideoUrls(
+      targets.map((t) => ({ key: t.id, movementId: t.movementId, fallbackName: t.name })),
+    );
+    for (const [id, url] of resolvedMap) resolvedVideoByMovement.set(id, url);
+
+    // Standard #4-ish: pre-compute each movement's prior best so PR detection is
+    // instant on save. We use the same evolution loader the charts read from,
+    // so "PR" means what the chart would show — one source of truth.
+    const prior = await loadAthleteEvolution(link.athleteId);
+    for (const ps of prior) {
+      if (ps.metric !== "weight" || ps.best?.weightKg == null) continue;
+      // Index under the canonical English name AND the series label (benchmark
+      // name) so renames or benchmark-matched movements still look up correctly.
+      priorBestByName.set(ps.label.toLowerCase().trim(), ps.best.weightKg);
+      priorBestByName.set(ps.key.toLowerCase().trim(), ps.best.weightKg);
+    }
   }
 
   async function toggleComplete() {
@@ -198,45 +205,57 @@ export default async function SessionDetail({ params, searchParams }: PageProps<
         </div>
       </header>
 
-      {/* Live workout tools: rest timer + 1RM calc, up top like TrueCoach/Hevy. */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-        <WorkoutTimer compact />
-        <OneRmCalculator />
-      </div>
-
-      {sp?.saveErr && (
-        <div className="rounded-xl bg-red-50 border border-red-200 text-red-800 text-sm p-3">
-          ✕ {String(sp.saveErr)}
+      {rest ? (
+        /* Rest day: no timer, no logging grid, no feedback — just a calm badge
+           so the client knows today is recovery and moves on. */
+        <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface-2)] p-8 text-center">
+          <div className="text-4xl">😴</div>
+          <div className="mt-2 text-lg font-bold">{dict.athlete.restDay ?? "Rest day"}</div>
+          <p className="mt-1 text-sm text-[var(--ink-muted)]">{dict.athlete.restDaySub}</p>
         </div>
+      ) : (
+        <>
+          {/* Live workout tools: rest timer + 1RM calc, up top like TrueCoach/Hevy. */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <WorkoutTimer compact />
+            <OneRmCalculator />
+          </div>
+
+          {sp?.saveErr && (
+            <div className="rounded-xl bg-red-50 border border-red-200 text-red-800 text-sm p-3">
+              ✕ {String(sp.saveErr)}
+            </div>
+          )}
+
+          {/* Unified workout: one card per exercise — small demo video, the coach's
+              prescription, inline logging, and a "last time" reference. One scroll,
+              log in place. Prior bests feed PR detection + the dopamine confetti. */}
+          <SessionWorkout
+            sessionId={s.id}
+            lang={lang}
+            blocks={workoutBlocks}
+            initialActuals={((s.sessionLog?.actuals ?? {}) as Record<string, { load?: string; reps?: string; time?: string; notes?: string }>)}
+          />
+
+          {s.sessionLog && (
+            <IntensityReview
+              sessionId={s.id}
+              lang={lang}
+              initialFeedback={s.sessionLog.intensityFeedback}
+              initialReview={s.sessionLog.intensityReview}
+              dict={{}}
+            />
+          )}
+
+          <form action={toggleComplete}>
+            <Button size="lg" variant={s.sessionLog ? "outline" : "primary"}>
+              {s.sessionLog
+                ? `↺ ${dict.athlete.unmark ?? "Mark as not done"}`
+                : `✓ ${dict.athlete.markDone}`}
+            </Button>
+          </form>
+        </>
       )}
-
-      {/* Unified workout: one card per exercise — small demo video, the coach's
-          prescription, inline logging, and a "last time" reference. One scroll,
-          log in place. Prior bests feed PR detection + the dopamine confetti. */}
-      <SessionWorkout
-        sessionId={s.id}
-        lang={lang}
-        blocks={workoutBlocks}
-        initialActuals={((s.sessionLog?.actuals ?? {}) as Record<string, { load?: string; reps?: string; time?: string; notes?: string }>)}
-      />
-
-      {s.sessionLog && (
-        <IntensityReview
-          sessionId={s.id}
-          lang={lang}
-          initialFeedback={s.sessionLog.intensityFeedback}
-          initialReview={s.sessionLog.intensityReview}
-          dict={{}}
-        />
-      )}
-
-      <form action={toggleComplete}>
-        <Button size="lg" variant={s.sessionLog ? "outline" : "primary"}>
-          {s.sessionLog
-            ? `↺ ${dict.athlete.unmark ?? "Mark as not done"}`
-            : `✓ ${dict.athlete.markDone}`}
-        </Button>
-      </form>
     </div>
   );
 }
