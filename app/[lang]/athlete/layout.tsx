@@ -55,7 +55,7 @@ export default async function AthleteLayout({
   ];
 
   const logoutForm = (
-    <form action={async () => { "use server"; await signOut({ redirect: false }); }}>
+    <form action={async () => { "use server"; await signOut({ redirect: false }); redirect(`/${lang}/login`); }}>
       <button className="w-full text-start text-sm text-[var(--ink-muted)] hover:text-[var(--ink)] px-2 py-2">
         {dict.nav.logout}
       </button>
@@ -83,7 +83,7 @@ export default async function AthleteLayout({
 
           <div className="ml-auto flex items-center gap-2">
             <LanguageSwitcher current={lang} compact />
-            <form action={async () => { "use server"; await signOut({ redirect: false }); }} className="hidden sm:block">
+            <form action={async () => { "use server"; await signOut({ redirect: false }); redirect(`/${lang}/login`); }} className="hidden sm:block">
               <button className="text-sm text-[var(--ink-muted)] hover:text-[var(--ink)] px-3 py-1.5">{dict.nav.logout}</button>
             </form>
             {/* Mobile hamburger */}
