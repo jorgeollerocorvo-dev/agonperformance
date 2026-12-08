@@ -11,6 +11,7 @@ import { isJorge } from "@/lib/jorge";
 import { getCoachContext, athleteScope } from "@/lib/coach-access";
 import { extractText } from "@/lib/parse-document";
 import { resolveLibraryMovements, listLibraryMovementNames } from "@/lib/movement-resolver";
+import { canonicalMovementName } from "@/lib/movement-normalize";
 
 /* Build a compact athlete-context blob from the DB row, JSON-coercing the
  * coaching-tool fields that are stored as Prisma Json. */
@@ -150,8 +151,7 @@ export async function generateAndCreateProgram(
     }
   }
   const libraryByName = await resolveLibraryMovements(allNames);
-  const normalizeName = (s: string) =>
-    s.toLowerCase().trim().replace(/\s+/g, " ").replace(/[.,;:!?]+$/g, "");
+  const normalizeName = canonicalMovementName;
 
   const startDate = new Date(startDateRaw);
 

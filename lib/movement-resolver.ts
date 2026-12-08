@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { canonicalMovementName } from "@/lib/movement-normalize";
 
 /**
  * Match a list of free-text movement names against the Movement library.
@@ -18,8 +19,9 @@ export type LibraryMatch = {
   videoUrl: string | null;
 };
 
-const normalize = (s: string): string =>
-  s.toLowerCase().trim().replace(/\s+/g, " ").replace(/[.,;:!?]+$/g, "");
+// Shared canonical form — see lib/movement-normalize.ts. Every call site that
+// looks up in the map this module returns MUST key with the same function.
+const normalize = canonicalMovementName;
 
 export async function resolveLibraryMovements(
   rawNames: Iterable<string>,
@@ -38,25 +40,35 @@ export async function resolveLibraryMovements(
   // library hits are free (curated videos), and misses fall through to
   // YouTube scraping which costs Railway egress.
   const namesArray = Array.from(uniqueNames);
+  // SQL `equals` is case-insensitive but not space/hyphen-insensitive, so a
+  // library row like "Pull-up" wouldn't be fetched for a typed "pull up".
+  // Movement.code is the snake-case canonical ("pull_up"), so we ALSO match on
+  // it — "pull up", "Pull-up" and "back  squat" all map to a code we can hit.
+  const codeKeys = namesArray.map((n) => n.replace(/ /g, "_"));
   const rows = await prisma.movement.findMany({
     where: {
       isActive: true,
-      OR: namesArray.flatMap((n) => [
-        { nameEn: { equals: n, mode: "insensitive" as const } },
-        { nameEs: { equals: n, mode: "insensitive" as const } },
-        { nameAr: { equals: n, mode: "insensitive" as const } },
-      ]),
+      OR: [
+        ...namesArray.flatMap((n) => [
+          { nameEn: { equals: n, mode: "insensitive" as const } },
+          { nameEs: { equals: n, mode: "insensitive" as const } },
+          { nameAr: { equals: n, mode: "insensitive" as const } },
+        ]),
+        { code: { in: codeKeys } },
+      ],
     },
-    select: { id: true, nameEn: true, nameEs: true, nameAr: true, videoUrl: true },
+    select: { id: true, code: true, nameEn: true, nameEs: true, nameAr: true, videoUrl: true },
   });
 
   const map = new Map<string, LibraryMatch>();
   for (const r of rows) {
-    // Index by every localized name so the caller's lookup key matches.
+    // Index by every localized name AND by the code (as spaces) so the caller's
+    // canonical lookup key matches however the row was found.
     const match: LibraryMatch = { id: r.id, nameEn: r.nameEn, videoUrl: r.videoUrl };
     if (r.nameEn) map.set(normalize(r.nameEn), match);
     if (r.nameEs) map.set(normalize(r.nameEs), match);
     if (r.nameAr) map.set(normalize(r.nameAr), match);
+    if (r.code) map.set(r.code.replace(/_/g, " "), match);
   }
   return map;
 }

@@ -8,6 +8,7 @@ import { generateProgressionWeek, type PriorWeek } from "@/lib/ai-progression-we
 import { movementYoutubeSearchUrl } from "@/lib/ai-parse-program";
 import { aiProgramGenEnabled } from "@/lib/features";
 import { resolveLibraryMovements, listLibraryMovementNames } from "@/lib/movement-resolver";
+import { canonicalMovementName } from "@/lib/movement-normalize";
 import { isYoutubeSearch } from "@/lib/youtube";
 import { getCoachContext, programScope, athleteScope } from "@/lib/coach-access";
 
@@ -121,7 +122,9 @@ export async function saveProgram(input: EditorProgram) {
             movementIds.add(movement.movementId);
           }
           if (movement.name) {
-            movementNames.add(movement.name.toLowerCase().trim());
+            // Canonical key so "Back Squat", "back  squat" and "back-squat"
+            // all resolve to the same library row (and video) at save time.
+            movementNames.add(canonicalMovementName(movement.name));
           }
         }
       }
@@ -382,7 +385,7 @@ export async function saveProgram(input: EditorProgram) {
       if (!blockId) return [];
       return p.block.movements.map((m, mi) => {
         const movementId = m.movementId || undefined;
-        const nameKey = m.name?.toLowerCase().trim();
+        const nameKey = m.name ? canonicalMovementName(m.name) : undefined;
 
         const byId = movementId ? movementMap.get(movementId) : null;
         const byName = nameKey ? movementMap.get(nameKey) : null;
@@ -394,7 +397,7 @@ export async function saveProgram(input: EditorProgram) {
         // prescription.youtubeUrl (which was the old name's video). The
         // whole movement starts fresh with the new name.
         const renamed =
-          !!byId?.nameEn && !!nameKey && byId.nameEn.toLowerCase().trim() !== nameKey;
+          !!byId?.nameEn && !!nameKey && canonicalMovementName(byId.nameEn) !== nameKey;
 
         // Pick the library row to associate with: if renamed, ONLY accept
         // a brand-new library match on the new name. If not renamed,
@@ -841,8 +844,7 @@ export async function generateAIProgressionWeek(formData: FormData) {
     }
   }
   const libraryByName = await resolveLibraryMovements(aiNames);
-  const normalizeName = (s: string) =>
-    s.toLowerCase().trim().replace(/\s+/g, " ").replace(/[.,;:!?]+$/g, "");
+  const normalizeName = canonicalMovementName;
 
   await prisma.$transaction(
     async (tx) => {
