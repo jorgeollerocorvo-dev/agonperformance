@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { createPortal } from "react-dom";
 
 export default function LogoutConfirmation({
   isOpen,
@@ -34,18 +35,21 @@ export default function LogoutConfirmation({
     }
   };
 
-  if (!isOpen) return null;
+  if (!isOpen || typeof document === "undefined") return null;
 
-  return (
+  // Portal to <body> with a top z-index so the dialog is never trapped behind
+  // the mobile menu sheet or a sticky header — it must work from every layout
+  // (athlete, coach, admin, account, home) for every account.
+  return createPortal(
     <>
       {/* Overlay */}
       <div
-        className="fixed inset-0 bg-black/50 z-40"
+        className="fixed inset-0 bg-black/50 z-[10000]"
         onClick={!isSuccess && !isLoading ? onClose : undefined}
       />
 
       {/* Modal */}
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div className="fixed inset-0 z-[10001] flex items-center justify-center p-4">
         <div className={`bg-white rounded-lg shadow-lg max-w-sm w-full p-8 transition-all ${
           isSuccess ? 'scale-95 opacity-90' : 'scale-100 opacity-100'
         }`}>
@@ -91,6 +95,7 @@ export default function LogoutConfirmation({
           </div>
         </div>
       </div>
-    </>
+    </>,
+    document.body,
   );
 }

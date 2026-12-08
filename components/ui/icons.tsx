@@ -192,3 +192,13 @@ export function PlusIcon(p: IconProps) {
     </Base>
   );
 }
+
+/** Power / switch-off symbol — used on Log out controls. */
+export function PowerIcon(p: IconProps) {
+  return (
+    <Base {...p}>
+      <path d="M12 3v9" />
+      <path d="M7.5 6.6a7 7 0 1 0 9 0" />
+    </Base>
+  );
+}

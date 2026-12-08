@@ -14,7 +14,7 @@ import HomeLink from "@/components/HomeLink";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import MobileMenu, { type MobileMenuItem } from "@/components/MobileMenu";
 import { whatsappEnabled } from "@/lib/features";
-import { ClipboardIcon, CalendarIcon, HeartIcon, SettingsIcon } from "@/components/ui/icons";
+import { ClipboardIcon, CalendarIcon, HeartIcon, SettingsIcon, PowerIcon } from "@/components/ui/icons";
 
 export default async function AthleteLayout({
   children,
@@ -56,7 +56,8 @@ export default async function AthleteLayout({
 
   const logoutForm = (
     <form action={async () => { "use server"; await signOut({ redirect: false }); redirect(`/${lang}/login`); }}>
-      <button className="w-full text-start text-sm text-[var(--ink-muted)] hover:text-[var(--ink)] px-2 py-2">
+      <button className="w-full flex items-center gap-2 text-start text-sm text-[var(--ink-muted)] hover:text-[var(--ink)] px-2 py-2">
+        <PowerIcon className="w-5 h-5" />
         {dict.nav.logout}
       </button>
     </form>
@@ -84,7 +85,7 @@ export default async function AthleteLayout({
           <div className="ml-auto flex items-center gap-2">
             <LanguageSwitcher current={lang} compact />
             <form action={async () => { "use server"; await signOut({ redirect: false }); redirect(`/${lang}/login`); }} className="hidden sm:block">
-              <button className="text-sm text-[var(--ink-muted)] hover:text-[var(--ink)] px-3 py-1.5">{dict.nav.logout}</button>
+              <button className="inline-flex items-center gap-1.5 text-sm text-[var(--ink-muted)] hover:text-[var(--ink)] px-3 py-1.5"><PowerIcon className="w-4 h-4" />{dict.nav.logout}</button>
             </form>
             {/* Mobile hamburger */}
             <MobileMenu items={items} extraSlot={logoutForm} ariaLabel={dict.nav.menu ?? "Menu"} />
