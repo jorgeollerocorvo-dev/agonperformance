@@ -70,12 +70,13 @@ export default async function AccountPage({ params, searchParams }: PageProps<"/
   }
 
   // Non-athlete users only see Settings. Athletes get 4 tabs.
+  const es = lang === "es";
   const tabs = isAthlete
     ? [
-        { id: "overview", label: "Resumen", icon: "👤" },
-        { id: "plan", label: "Mi plan", icon: "🥗" },
-        { id: "progress", label: "Progreso", icon: "📊" },
-        { id: "settings", label: "Ajustes", icon: "⚙️" },
+        { id: "overview", label: es ? "Resumen" : "Overview", icon: "👤" },
+        { id: "plan", label: es ? "Mi plan" : "My plan", icon: "🥗" },
+        { id: "progress", label: es ? "Progreso" : "Progress", icon: "📊" },
+        { id: "settings", label: es ? "Ajustes" : "Settings", icon: "⚙️" },
       ]
     : [{ id: "settings", label: dict.account.title, icon: "⚙️" }];
 
@@ -89,7 +90,7 @@ export default async function AccountPage({ params, searchParams }: PageProps<"/
           href={`/${lang}`}
           className="text-sm px-3 py-2 text-[var(--ink-muted)] hover:text-[var(--ink)] transition-colors"
         >
-          ← Home
+          ← {es ? "Inicio" : "Home"}
         </Link>
       </BrandedHeader>
       <main className="mx-auto max-w-2xl px-4 sm:px-6 py-6 sm:py-10 space-y-5">
