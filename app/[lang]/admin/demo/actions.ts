@@ -10,8 +10,7 @@ import {
   todayQatarUtc,
   type WriteResult,
 } from "@/lib/demo-month-plan";
-
-const DEMO_ATHLETE_KEY = "nature_diet_demo";
+import { resolveDemoAthleteId } from "@/lib/demo-athlete";
 
 async function assertJorge() {
   const session = await auth();
@@ -32,13 +31,10 @@ export type DemoMonthResult = WriteResult & { startDate: string; endDate: string
 export async function seedDemoMonth(): Promise<DemoMonthResult> {
   await assertJorge();
 
-  const athlete = await prisma.athlete.findUnique({
-    where: { athleteKey: DEMO_ATHLETE_KEY },
-    select: { id: true },
-  });
-  if (!athlete) {
+  const athleteId = await resolveDemoAthleteId();
+  if (!athleteId) {
     throw new Error(
-      "Demo athlete not found. Run the demo seed first (scripts/seed_nature_diet_demo.ts).",
+      "Demo client not found. Run the demo seed first (scripts/seed_nature_diet_demo.ts).",
     );
   }
 
@@ -46,7 +42,7 @@ export async function seedDemoMonth(): Promise<DemoMonthResult> {
   const today = todayQatarUtc();
 
   const result = await prisma.$transaction(
-    (tx) => writeDemoMonthProgram(tx, athlete.id, { startDate, today }),
+    (tx) => writeDemoMonthProgram(tx, athleteId, { startDate, today }),
     { timeout: 30_000, maxWait: 5_000 },
   );
 

@@ -4,10 +4,9 @@ import { prisma } from "@/lib/prisma";
 import { hasLocale } from "../../dictionaries";
 import { Card } from "@/components/ui/Card";
 import SeedMonthButton from "./SeedMonthButton";
+import { resolveDemoAthleteId } from "@/lib/demo-athlete";
 
 export const dynamic = "force-dynamic";
-
-const DEMO_ATHLETE_KEY = "nature_diet_demo";
 
 /**
  * Admin "Demo month" page — fill the Nature Diet demo client's calendar with a
@@ -21,10 +20,13 @@ export default async function DemoAdmin({ params }: PageProps<"/[lang]/admin/dem
   const { lang } = await params;
   if (!hasLocale(lang)) notFound();
 
-  const athlete = await prisma.athlete.findUnique({
-    where: { athleteKey: DEMO_ATHLETE_KEY },
-    select: { id: true, fullName: true, activeProgramId: true },
-  });
+  const athleteId = await resolveDemoAthleteId();
+  const athlete = athleteId
+    ? await prisma.athlete.findUnique({
+        where: { id: athleteId },
+        select: { id: true, fullName: true, activeProgramId: true },
+      })
+    : null;
 
   const activeProgram = athlete?.activeProgramId
     ? await prisma.program.findUnique({
@@ -57,8 +59,8 @@ export default async function DemoAdmin({ params }: PageProps<"/[lang]/admin/dem
       {!athlete ? (
         <Card className="space-y-2">
           <p className="text-sm text-[var(--danger)]">
-            The demo athlete (<code>{DEMO_ATHLETE_KEY}</code>) doesn&apos;t exist yet. Run the demo
-            seed script first, then come back here.
+            The demo client (<code>demo@agonperformance.com</code>) couldn&apos;t be found. Run the
+            demo seed script first, then come back here.
           </p>
         </Card>
       ) : (
