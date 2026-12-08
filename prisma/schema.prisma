@@ -200,6 +200,7 @@ model CoachProfile {
   athletes               Athlete[]
   reviews                Review[]
   movements              CoachMovement[] // coach-specific movements
+  payouts                CoachPayout[]
 
   @@index([listingStatus, subscriptionTier])
   @@index([providerType])
@@ -291,6 +292,7 @@ model Athlete {
 
   programs         Program[]
   sessionLogs      SessionLog[]
+  clientPayments   ClientPayment[]
   testResults      TestResult[]
   athleteLinks     AthleteLink[]
   progressPhotos   ProgressPhoto[]   @relation("AthleteProgressPhotos")
@@ -964,4 +966,70 @@ model WhatsAppMessage {
   @@index([phone, createdAt])
   @@index([athleteId, createdAt])
   @@index([requiresCoach, createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// AGON HQ — Finance
+//
+// Money in (ClientPayment) and money out (CoachPayout). Status + dates let the
+// Accountant worker report cashflow: who paid, what's outstanding, what we owe
+// coaches and when it's due. Amounts are per-record currency (no cross-currency
+// summing). Status changes stamp paidAt so "when was it paid" is answerable.
+// ---------------------------------------------------------------------------
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  REFUNDED
+  CANCELED
+}
+
+enum PayoutStatus {
+  PENDING
+  PAID
+  CANCELED
+}
+
+model ClientPayment {
+  id          String        @id @default(cuid())
+  athleteId   String
+  athlete     Athlete       @relation(fields: [athleteId], references: [id], onDelete: Cascade)
+  amount      Decimal       @db.Decimal(10, 2)
+  currency    String        @default("QAR")
+  status      PaymentStatus @default(PENDING)
+  method      String? // "cash" | "bank" | "card" | "stripe" | ...
+  reference   String? // invoice / transfer reference
+  periodStart DateTime?     @db.Date // billing period this payment covers
+  periodEnd   DateTime?     @db.Date
+  dueAt       DateTime?     @db.Date
+  paidAt      DateTime?
+  note        String?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@index([status])
+  @@index([athleteId])
+  @@index([createdAt])
+}
+
+model CoachPayout {
+  id             String       @id @default(cuid())
+  coachProfileId String
+  coachProfile   CoachProfile @relation(fields: [coachProfileId], references: [id], onDelete: Cascade)
+  amount         Decimal      @db.Decimal(10, 2)
+  currency       String       @default("QAR")
+  status         PayoutStatus @default(PENDING)
+  method         String?
+  reference      String?
+  periodStart    DateTime?    @db.Date
+  periodEnd      DateTime?    @db.Date
+  dueAt          DateTime?    @db.Date
+  paidAt         DateTime?
+  note           String?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@index([status])
+  @@index([coachProfileId])
+  @@index([createdAt])
 }
