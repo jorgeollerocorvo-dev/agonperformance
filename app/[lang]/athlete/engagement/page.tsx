@@ -17,6 +17,10 @@ export default async function AthleteEngagementPage({ params }: PageProps<"/[lan
   const { lang } = await params;
   if (!hasLocale(lang)) notFound();
   await getDictionary(lang);
+  const es = lang === "es";
+  const metricLabel: Record<string, string> = es
+    ? { energy: "Energía", sleep: "Sueño", stress: "Estrés", motivation: "Motivación" }
+    : { energy: "Energy", sleep: "Sleep", stress: "Stress", motivation: "Motivation" };
   const session = await auth();
   if (!session?.user?.id) redirect(`/${lang}/login?next=${encodeURIComponent(`/${lang}/athlete/engagement`)}`);
 
@@ -59,20 +63,22 @@ export default async function AthleteEngagementPage({ params }: PageProps<"/[lan
   return (
     <div className="space-y-6 max-w-3xl mx-auto pb-16">
       <header>
-        <h1 className="text-3xl font-bold">Progreso</h1>
+        <h1 className="text-3xl font-bold">{es ? "Progreso" : "Progress"}</h1>
         <p className="text-sm text-[var(--ink-muted)] mt-1">
-          Fotos, medidas, check-in semanal y hábitos. Todo lo que hagas se lo enseño al coach.
+          {es
+            ? "Fotos, medidas, check-in semanal y hábitos. Todo lo que hagas se lo enseño al coach."
+            : "Photos, measurements, weekly check-in and habits. Everything you log is shared with your coach."}
         </p>
       </header>
 
       {/* Weekly check-in ────────────────────────────────────── */}
       <Card>
-        <h2 className="font-semibold text-lg mb-3">📋 Check-in de la semana</h2>
+        <h2 className="font-semibold text-lg mb-3">📋 {es ? "Check-in de la semana" : "Weekly check-in"}</h2>
         <form action={submitCheckIn} className="space-y-3">
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             {(["energy", "sleep", "stress", "motivation"] as const).map((k) => (
               <label key={k} className="text-sm">
-                <span className="mb-1 block text-[var(--ink-muted)] capitalize">{k}</span>
+                <span className="mb-1 block text-[var(--ink-muted)]">{metricLabel[k]}</span>
                 <select name={k} defaultValue={(latestCheckIn?.[k] ?? "").toString()} className={inputCls}>
                   <option value="">—</option>
                   {[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n}</option>)}
@@ -81,31 +87,31 @@ export default async function AthleteEngagementPage({ params }: PageProps<"/[lan
             ))}
           </div>
           <label className="text-sm block">
-            <span className="mb-1 block text-[var(--ink-muted)]">Peso (kg)</span>
+            <span className="mb-1 block text-[var(--ink-muted)]">{es ? "Peso (kg)" : "Weight (kg)"}</span>
             <input name="weightKg" type="number" step="0.1" defaultValue={latestCheckIn?.weightKg ?? ""} className={inputCls} />
           </label>
           <label className="text-sm block">
-            <span className="mb-1 block text-[var(--ink-muted)]">¿Cómo fue la semana?</span>
+            <span className="mb-1 block text-[var(--ink-muted)]">{es ? "¿Cómo fue la semana?" : "How was your week?"}</span>
             <textarea name="weekSummary" rows={3} defaultValue={latestCheckIn?.weekSummary ?? ""} className={inputCls} />
           </label>
           <label className="text-sm block">
-            <span className="mb-1 block text-[var(--ink-muted)]">Preguntas para el coach</span>
+            <span className="mb-1 block text-[var(--ink-muted)]">{es ? "Preguntas para el coach" : "Questions for your coach"}</span>
             <textarea name="questions" rows={2} defaultValue={latestCheckIn?.questions ?? ""} className={inputCls} />
           </label>
           {latestCheckIn?.coachReply && (
             <Card className="bg-emerald-50 border-emerald-200">
-              <div className="text-xs font-semibold text-emerald-700 mb-1">Respuesta del coach:</div>
+              <div className="text-xs font-semibold text-emerald-700 mb-1">{es ? "Respuesta del coach:" : "Coach's reply:"}</div>
               <div className="text-sm text-emerald-900 whitespace-pre-wrap">{latestCheckIn.coachReply}</div>
             </Card>
           )}
-          <Button type="submit" size="sm">Guardar check-in</Button>
+          <Button type="submit" size="sm">{es ? "Guardar check-in" : "Save check-in"}</Button>
         </form>
       </Card>
 
       {/* Habits ─────────────────────────────────────────────── */}
       {habits.length > 0 && (
         <Card>
-          <h2 className="font-semibold text-lg mb-3">✅ Hábitos diarios</h2>
+          <h2 className="font-semibold text-lg mb-3">✅ {es ? "Hábitos diarios" : "Daily habits"}</h2>
           <HabitGrid
             habits={habits.map((h) => ({ id: h.id, name: h.name, icon: h.icon, targetPerWeek: h.targetPerWeek }))}
             logs={habitLogs.map((l) => ({ habitId: l.habitId, date: l.date.toISOString().slice(0, 10), completed: l.completed }))}
@@ -115,10 +121,11 @@ export default async function AthleteEngagementPage({ params }: PageProps<"/[lan
 
       {/* Measurements ────────────────────────────────────────── */}
       <Card>
-        <h2 className="font-semibold text-lg mb-3">📏 Medidas</h2>
+        <h2 className="font-semibold text-lg mb-3">📏 {es ? "Medidas" : "Measurements"}</h2>
         {measurements.length > 0 && (
           <div className="mb-4">
             <MeasurementChart
+              lang={lang}
               data={measurements.map((m) => ({
                 date: m.date.toISOString().slice(0, 10),
                 weightKg: m.weightKg,
@@ -131,46 +138,46 @@ export default async function AthleteEngagementPage({ params }: PageProps<"/[lan
         <form action={upsertMeasurement} className="space-y-2">
           <div className="grid grid-cols-2 gap-2">
             <label className="text-sm">
-              <span className="text-xs text-[var(--ink-muted)]">Fecha</span>
+              <span className="text-xs text-[var(--ink-muted)]">{es ? "Fecha" : "Date"}</span>
               <input type="date" name="date" defaultValue={new Date().toISOString().slice(0, 10)} required className={inputCls} />
             </label>
             <label className="text-sm">
-              <span className="text-xs text-[var(--ink-muted)]">Peso (kg)</span>
+              <span className="text-xs text-[var(--ink-muted)]">{es ? "Peso (kg)" : "Weight (kg)"}</span>
               <input name="weightKg" type="number" step="0.1" className={inputCls} />
             </label>
             <label className="text-sm">
-              <span className="text-xs text-[var(--ink-muted)]">Cintura (cm)</span>
+              <span className="text-xs text-[var(--ink-muted)]">{es ? "Cintura (cm)" : "Waist (cm)"}</span>
               <input name="waistCm" type="number" step="0.1" className={inputCls} />
             </label>
             <label className="text-sm">
-              <span className="text-xs text-[var(--ink-muted)]">Pecho (cm)</span>
+              <span className="text-xs text-[var(--ink-muted)]">{es ? "Pecho (cm)" : "Chest (cm)"}</span>
               <input name="chestCm" type="number" step="0.1" className={inputCls} />
             </label>
             <label className="text-sm">
-              <span className="text-xs text-[var(--ink-muted)]">Cadera (cm)</span>
+              <span className="text-xs text-[var(--ink-muted)]">{es ? "Cadera (cm)" : "Hip (cm)"}</span>
               <input name="hipCm" type="number" step="0.1" className={inputCls} />
             </label>
             <label className="text-sm">
-              <span className="text-xs text-[var(--ink-muted)]">Brazo (cm)</span>
+              <span className="text-xs text-[var(--ink-muted)]">{es ? "Brazo (cm)" : "Arm (cm)"}</span>
               <input name="armCm" type="number" step="0.1" className={inputCls} />
             </label>
             <label className="text-sm">
-              <span className="text-xs text-[var(--ink-muted)]">Muslo (cm)</span>
+              <span className="text-xs text-[var(--ink-muted)]">{es ? "Muslo (cm)" : "Thigh (cm)"}</span>
               <input name="thighCm" type="number" step="0.1" className={inputCls} />
             </label>
             <label className="text-sm">
-              <span className="text-xs text-[var(--ink-muted)]">% Grasa</span>
+              <span className="text-xs text-[var(--ink-muted)]">{es ? "% Grasa" : "% Body fat"}</span>
               <input name="bodyFatPct" type="number" step="0.1" className={inputCls} />
             </label>
           </div>
-          <Button type="submit" size="sm">Guardar medidas</Button>
+          <Button type="submit" size="sm">{es ? "Guardar medidas" : "Save measurements"}</Button>
         </form>
       </Card>
 
       {/* Progress photos ──────────────────────────────────────── */}
       <Card>
-        <h2 className="font-semibold text-lg mb-3">📸 Fotos de progreso</h2>
-        <ProgressPhotoUploader />
+        <h2 className="font-semibold text-lg mb-3">📸 {es ? "Fotos de progreso" : "Progress photos"}</h2>
+        <ProgressPhotoUploader lang={lang} />
         {photos.length > 0 && (
           <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 mt-4">
             {photos.map((p) => (
@@ -183,7 +190,7 @@ export default async function AthleteEngagementPage({ params }: PageProps<"/[lan
                   {p.weightKg != null && <div className="opacity-80">{p.weightKg}kg</div>}
                   <form action={deleteProgressPhoto} className="mt-1">
                     <input type="hidden" name="id" value={p.id} />
-                    <button type="submit" className="text-red-300 hover:text-red-100 text-xs underline">borrar</button>
+                    <button type="submit" className="text-red-300 hover:text-red-100 text-xs underline">{es ? "borrar" : "delete"}</button>
                   </form>
                 </div>
               </div>
@@ -193,7 +200,7 @@ export default async function AthleteEngagementPage({ params }: PageProps<"/[lan
       </Card>
 
       <div className="text-xs text-center text-[var(--ink-muted)]">
-        <Link href={`/${lang}/athlete`} className="hover:underline">← Volver al calendario</Link>
+        <Link href={`/${lang}/athlete`} className="hover:underline">← {es ? "Volver al calendario" : "Back to calendar"}</Link>
       </div>
     </div>
   );

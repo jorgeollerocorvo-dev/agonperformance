@@ -26,7 +26,8 @@ async function resizeImage(file: File): Promise<Blob> {
   });
 }
 
-export default function ProgressPhotoUploader() {
+export default function ProgressPhotoUploader({ lang = "es" }: { lang?: string }) {
+  const es = lang === "es";
   const [angle, setAngle] = useState<"front" | "side" | "back" | "">("");
   const [weightKg, setWeightKg] = useState("");
   const [notes, setNotes] = useState("");
@@ -82,14 +83,14 @@ export default function ProgressPhotoUploader() {
         <input
           type="number"
           step="0.1"
-          placeholder="Peso hoy (kg)"
+          placeholder={es ? "Peso hoy (kg)" : "Today's weight (kg)"}
           value={weightKg}
           onChange={(e) => setWeightKg(e.target.value)}
           className="rounded-xl border border-[var(--border)] bg-white px-3 py-2 text-sm outline-none"
         />
         <input
           type="text"
-          placeholder="Notas (opcional)"
+          placeholder={es ? "Notas (opcional)" : "Notes (optional)"}
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
           className="rounded-xl border border-[var(--border)] bg-white px-3 py-2 text-sm outline-none"
@@ -103,7 +104,7 @@ export default function ProgressPhotoUploader() {
         disabled={pending}
         className="block w-full text-sm file:mr-4 file:rounded-full file:border-0 file:bg-[var(--ink)] file:text-[var(--bg)] file:px-4 file:py-2 file:font-semibold hover:file:opacity-90 file:cursor-pointer"
       />
-      {pending && <div className="text-xs text-[var(--ink-muted)]">Subiendo…</div>}
+      {pending && <div className="text-xs text-[var(--ink-muted)]">{es ? "Subiendo…" : "Uploading…"}</div>}
       {err && <div className="text-xs text-[var(--danger)]">{err}</div>}
     </div>
   );

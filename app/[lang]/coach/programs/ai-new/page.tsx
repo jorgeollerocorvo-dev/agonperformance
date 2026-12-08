@@ -164,8 +164,9 @@ export default async function AiNewProgramPage({ params, searchParams }: PagePro
             {/* Client-side submit with live loading bar + elapsed counter
                 so coaches aren't guessing whether the AI is working. */}
             <AiGenerateSubmit
+              lang={lang}
               label={dict.coach.aiGenerate ?? "Generate program"}
-              pendingLabel="Generando programa"
+              pendingLabel={lang === "es" ? "Generando programa" : "Generating program"}
             />
             <p className="text-xs text-[var(--ink-subtle)] mt-2 text-center">
               {dict.coach.aiTimingNote ?? "Generation takes ~10–25s for short programs, up to ~60s for 12 weeks. Don't navigate away."}

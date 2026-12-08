@@ -63,7 +63,7 @@ export default async function CoachLayout({
 
   const items: MobileMenuItem[] = [
     { href: `/${lang}/coach`, label: dict.coach.dashboard, icon: <GridIcon className="w-5 h-5" /> },
-    { href: `/${lang}/coach/notifications`, label: "Notificaciones", icon: <BellIcon className="w-5 h-5" /> },
+    { href: `/${lang}/coach/notifications`, label: lang === "es" ? "Notificaciones" : "Notifications", icon: <BellIcon className="w-5 h-5" /> },
     { href: `/${lang}/coach/athletes`, label: dict.nav.athletes, icon: <UsersIcon className="w-5 h-5" /> },
     { href: `/${lang}/coach/programs`, label: dict.nav.programs, icon: <CalendarIcon className="w-5 h-5" /> },
     ...(showImport ? [{ href: `/${lang}/coach/import`, label: dict.nav.import ?? "Import", icon: <UploadIcon className="w-5 h-5" /> }] : []),
@@ -130,7 +130,7 @@ export default async function CoachLayout({
           </nav>
 
           <div className="ml-auto flex items-center gap-2">
-            <NotificationBell fullHref={`/${lang}/coach/notifications`} summaries={notifSummaries} />
+            <NotificationBell lang={lang} fullHref={`/${lang}/coach/notifications`} summaries={notifSummaries} />
             <LanguageSwitcher current={lang} compact />
             <div className="hidden sm:block">
               <AccountLogoutButton lang={lang} compact />

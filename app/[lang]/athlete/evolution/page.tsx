@@ -37,19 +37,23 @@ export default async function AthleteEvolutionPage({ params }: PageProps<"/[lang
   return (
     <div className="space-y-6 max-w-5xl mx-auto pb-16">
       <header>
-        <h1 className="text-2xl font-bold">Tu evolución</h1>
-        <p className="text-sm text-[var(--ink-muted)]">PRs y tiempos de {athleteName}</p>
+        <h1 className="text-2xl font-bold">{lang === "es" ? "Tu evolución" : "Your progress"}</h1>
+        <p className="text-sm text-[var(--ink-muted)]">
+          {lang === "es" ? `PRs y tiempos de ${athleteName}` : `PRs & times for ${athleteName}`}
+        </p>
       </header>
 
       <Card>
         <div className="text-xs text-[var(--ink-muted)] mb-3">
-          Tus pesos y tiempos en los movimientos de CrossFit. Para que aparezcan aquí, anótalos en el formulario "Lo que has hecho" dentro de cada sesión.
+          {lang === "es"
+            ? 'Tus pesos y tiempos en los movimientos de CrossFit. Para que aparezcan aquí, anótalos en el formulario "Lo que has hecho" dentro de cada sesión.'
+            : 'Your weights and times across your movements. To see them here, log them in the "What you did" form inside each session.'}
         </div>
         <EvolutionChart series={series} lang={lang} />
       </Card>
 
       <div className="text-xs text-center text-[var(--ink-muted)]">
-        <Link href={`/${lang}/athlete`} className="hover:underline">← Calendario</Link>
+        <Link href={`/${lang}/athlete`} className="hover:underline">← {lang === "es" ? "Calendario" : "Calendar"}</Link>
       </div>
     </div>
   );

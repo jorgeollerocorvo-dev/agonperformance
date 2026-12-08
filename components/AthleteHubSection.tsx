@@ -38,7 +38,7 @@ export default async function AthleteHubSection({
   }
   if (!athleteId) return null;
 
-  if (tab === "plan") return <PlanTab athleteId={athleteId} />;
+  if (tab === "plan") return <PlanTab athleteId={athleteId} lang={lang} />;
   if (tab === "progress") return <ProgressTab athleteId={athleteId} lang={lang} />;
   return <OverviewTab athleteId={athleteId} lang={lang} />;
 }
@@ -46,6 +46,7 @@ export default async function AthleteHubSection({
 /* ─────────── Overview tab (default) ─────────── */
 
 async function OverviewTab({ athleteId, lang }: { athleteId: string; lang: string }) {
+  const es = lang === "es";
   const [athlete, movementCount, lastSession, firstSession] = await Promise.all([
     prisma.athlete.findUnique({
       where: { id: athleteId },
@@ -78,36 +79,36 @@ async function OverviewTab({ athleteId, lang }: { athleteId: string; lang: strin
   return (
     <>
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-        <QuickLink href={`/${lang}/athlete`} icon="📅" label="Hoy" />
+        <QuickLink href={`/${lang}/athlete`} icon="📅" label={es ? "Hoy" : "Today"} />
         <QuickLink href={`/${lang}/athlete/evolution`} icon="📈" label="PRs" />
-        <QuickLink href={`/${lang}/athlete/movements`} icon="🏋️" label="Historial" />
-        <QuickLink href={`/${lang}/athlete/engagement`} icon="📊" label="Fotos · Hábitos" />
+        <QuickLink href={`/${lang}/athlete/movements`} icon="🏋️" label={es ? "Historial" : "History"} />
+        <QuickLink href={`/${lang}/athlete/engagement`} icon="📊" label={es ? "Fotos · Hábitos" : "Photos · Habits"} />
       </div>
 
       <Card>
-        <h2 className="font-semibold mb-3">Perfil</h2>
+        <h2 className="font-semibold mb-3">{es ? "Perfil" : "Profile"}</h2>
         <dl className="grid grid-cols-2 gap-y-2 text-sm">
-          <Row label="Nombre" value={athlete.fullName} />
+          <Row label={es ? "Nombre" : "Name"} value={athlete.fullName} />
           <Row label="Coach" value={coachName} />
-          {athlete.division && <Row label="División" value={athlete.division} />}
-          <Row label="Entrenando desde" value={firstSession?.date.toISOString().slice(0, 10) ?? "—"} />
-          <Row label="Última sesión completada" value={lastSession?.date.toISOString().slice(0, 10) ?? "—"} />
-          <Row label="Movimientos totales" value={String(movementCount)} />
+          {athlete.division && <Row label={es ? "División" : "Division"} value={athlete.division} />}
+          <Row label={es ? "Entrenando desde" : "Training since"} value={firstSession?.date.toISOString().slice(0, 10) ?? "—"} />
+          <Row label={es ? "Última sesión completada" : "Last completed session"} value={lastSession?.date.toISOString().slice(0, 10) ?? "—"} />
+          <Row label={es ? "Movimientos totales" : "Total movements"} value={String(movementCount)} />
         </dl>
       </Card>
 
       {(athlete.goals || athlete.competitiveGoal) && (
         <Card>
-          <h2 className="font-semibold mb-3">🎯 Objetivos</h2>
+          <h2 className="font-semibold mb-3">🎯 {es ? "Objetivos" : "Goals"}</h2>
           {athlete.competitiveGoal && (
             <div className="mb-3">
-              <div className="text-xs uppercase tracking-wider text-[var(--ink-muted)] mb-1">Objetivo competitivo</div>
+              <div className="text-xs uppercase tracking-wider text-[var(--ink-muted)] mb-1">{es ? "Objetivo competitivo" : "Competitive goal"}</div>
               <div className="text-sm whitespace-pre-wrap">{athlete.competitiveGoal}</div>
             </div>
           )}
           {athlete.goals && (
             <div>
-              <div className="text-xs uppercase tracking-wider text-[var(--ink-muted)] mb-1">Objetivos personales</div>
+              <div className="text-xs uppercase tracking-wider text-[var(--ink-muted)] mb-1">{es ? "Objetivos personales" : "Personal goals"}</div>
               <div className="text-sm whitespace-pre-wrap">{athlete.goals}</div>
             </div>
           )}
@@ -116,7 +117,7 @@ async function OverviewTab({ athleteId, lang }: { athleteId: string; lang: strin
 
       {athlete.notes && (
         <Card>
-          <h2 className="font-semibold mb-3">📝 Notas del coach</h2>
+          <h2 className="font-semibold mb-3">📝 {es ? "Notas del coach" : "Coach's notes"}</h2>
           <div className="text-sm whitespace-pre-wrap">{athlete.notes}</div>
         </Card>
       )}
@@ -126,7 +127,8 @@ async function OverviewTab({ athleteId, lang }: { athleteId: string; lang: strin
 
 /* ─────────── Plan tab (nutrition + 1RMs + benchmarks) ─────────── */
 
-async function PlanTab({ athleteId }: { athleteId: string }) {
+async function PlanTab({ athleteId, lang }: { athleteId: string; lang: string }) {
+  const es = lang === "es";
   const [athlete, nutrition] = await Promise.all([
     prisma.athlete.findUnique({
       where: { id: athleteId },
@@ -141,7 +143,9 @@ async function PlanTab({ athleteId }: { athleteId: string }) {
     return (
       <Card>
         <p className="text-sm text-[var(--ink-muted)] text-center py-4">
-          Tu coach todavía no ha creado tu plan. Cuando añada nutrición, 1RMs o benchmarks, aparecerán aquí.
+          {es
+            ? "Tu coach todavía no ha creado tu plan. Cuando añada nutrición, 1RMs o benchmarks, aparecerán aquí."
+            : "Your coach hasn't created your plan yet. When they add nutrition, 1RMs or benchmarks, they'll show up here."}
         </p>
       </Card>
     );
@@ -151,26 +155,26 @@ async function PlanTab({ athleteId }: { athleteId: string }) {
     <>
       {nutrition && (
         <Card>
-          <h2 className="font-semibold mb-3">🥗 Plan de nutrición</h2>
+          <h2 className="font-semibold mb-3">🥗 {es ? "Plan de nutrición" : "Nutrition plan"}</h2>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-3">
             {nutrition.caloriesTarget != null && <MacroTile label="kcal" value={nutrition.caloriesTarget} color="indigo" />}
-            {nutrition.proteinG != null && <MacroTile label="Proteína" value={`${nutrition.proteinG} g`} color="rose" />}
-            {nutrition.carbsG != null && <MacroTile label="Carbos" value={`${nutrition.carbsG} g`} color="amber" />}
-            {nutrition.fatG != null && <MacroTile label="Grasa" value={`${nutrition.fatG} g`} color="emerald" />}
+            {nutrition.proteinG != null && <MacroTile label={es ? "Proteína" : "Protein"} value={`${nutrition.proteinG} g`} color="rose" />}
+            {nutrition.carbsG != null && <MacroTile label={es ? "Carbos" : "Carbs"} value={`${nutrition.carbsG} g`} color="amber" />}
+            {nutrition.fatG != null && <MacroTile label={es ? "Grasa" : "Fat"} value={`${nutrition.fatG} g`} color="emerald" />}
           </div>
-          {nutrition.mealPlan && <TextSection label="Estructura del día" text={nutrition.mealPlan} />}
-          {nutrition.supplements && <TextSection label="Suplementación" text={nutrition.supplements} />}
-          {nutrition.restrictions && <TextSection label="Restricciones" text={nutrition.restrictions} />}
-          {nutrition.notes && <TextSection label="Notas del coach" text={nutrition.notes} />}
+          {nutrition.mealPlan && <TextSection label={es ? "Estructura del día" : "Daily structure"} text={nutrition.mealPlan} />}
+          {nutrition.supplements && <TextSection label={es ? "Suplementación" : "Supplements"} text={nutrition.supplements} />}
+          {nutrition.restrictions && <TextSection label={es ? "Restricciones" : "Restrictions"} text={nutrition.restrictions} />}
+          {nutrition.notes && <TextSection label={es ? "Notas del coach" : "Coach's notes"} text={nutrition.notes} />}
           <div className="text-[0.65rem] text-[var(--ink-subtle)] mt-2">
-            Actualizado {nutrition.updatedAt.toISOString().slice(0, 10)}
+            {es ? "Actualizado" : "Updated"} {nutrition.updatedAt.toISOString().slice(0, 10)}
           </div>
         </Card>
       )}
 
-      {renderJsonBlock(athlete.current1rms, "💪 1RMs actuales")}
+      {renderJsonBlock(athlete.current1rms, es ? "💪 1RMs actuales" : "💪 Current 1RMs")}
       {renderJsonBlock(athlete.currentBenchmarks, "⏱️ Benchmarks")}
-      {renderJsonBlock(athlete.targetsByCompetition, "🏆 Objetivos por competición")}
+      {renderJsonBlock(athlete.targetsByCompetition, es ? "🏆 Objetivos por competición" : "🏆 Targets by competition")}
     </>
   );
 }
@@ -178,17 +182,20 @@ async function PlanTab({ athleteId }: { athleteId: string }) {
 /* ─────────── Progress tab (quick-links to full pages) ─────────── */
 
 function ProgressTab({ athleteId: _athleteId, lang }: { athleteId: string; lang: string }) {
+  const es = lang === "es";
   return (
     <>
       <Card>
         <p className="text-sm text-[var(--ink-muted)] mb-4">
-          Para no sobrecargar esta pantalla, los módulos pesados (fotos, gráficas, grid de hábitos) viven en su propia página.
+          {es
+            ? "Para no sobrecargar esta pantalla, los módulos pesados (fotos, gráficas, grid de hábitos) viven en su propia página."
+            : "To keep this screen uncluttered, the heavy modules (photos, charts, habit grid) live on their own pages."}
         </p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-          <BigLink href={`/${lang}/athlete/evolution`} icon="📈" title="Evolución y PRs" desc="Pesos, tiempos y récords por movimiento." />
-          <BigLink href={`/${lang}/athlete/engagement`} icon="📊" title="Fotos · Medidas · Check-ins · Hábitos" desc="Registra tu progreso semanal." />
-          <BigLink href={`/${lang}/athlete/movements`} icon="🏋️" title="Historial de movimientos" desc="Cada ejercicio que has hecho." />
-          <BigLink href={`/${lang}/athlete/calendar`} icon="📅" title="Calendario" desc="Vista mensual de tus sesiones." />
+          <BigLink href={`/${lang}/athlete/evolution`} icon="📈" title={es ? "Evolución y PRs" : "Progress & PRs"} desc={es ? "Pesos, tiempos y récords por movimiento." : "Weights, times and records per movement."} />
+          <BigLink href={`/${lang}/athlete/engagement`} icon="📊" title={es ? "Fotos · Medidas · Check-ins · Hábitos" : "Photos · Measurements · Check-ins · Habits"} desc={es ? "Registra tu progreso semanal." : "Log your weekly progress."} />
+          <BigLink href={`/${lang}/athlete/movements`} icon="🏋️" title={es ? "Historial de movimientos" : "Movement history"} desc={es ? "Cada ejercicio que has hecho." : "Every exercise you've done."} />
+          <BigLink href={`/${lang}/athlete/calendar`} icon="📅" title={es ? "Calendario" : "Calendar"} desc={es ? "Vista mensual de tus sesiones." : "Monthly view of your sessions."} />
         </div>
       </Card>
     </>

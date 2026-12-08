@@ -37,10 +37,13 @@ function relTime(iso: string): string {
 export default function NotificationBell({
   fullHref,
   summaries,
+  lang = "es",
 }: {
   fullHref: string;
   summaries: NotificationSummary[];
+  lang?: string;
 }) {
+  const es = lang === "es";
   const [open, setOpen] = useState(false);
   const [unread, setUnread] = useState(0);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -108,7 +111,7 @@ export default function NotificationBell({
       <button
         type="button"
         onClick={onBellClick}
-        aria-label={unread > 0 ? `Notificaciones (${unread} sin ver)` : "Notificaciones"}
+        aria-label={unread > 0 ? (es ? `Notificaciones (${unread} sin ver)` : `Notifications (${unread} unseen)`) : (es ? "Notificaciones" : "Notifications")}
         aria-haspopup="menu"
         aria-expanded={open}
         className="relative inline-flex h-9 w-9 items-center justify-center rounded-full text-[var(--ink-muted)] hover:text-[var(--ink)] hover:bg-[var(--surface-2)] transition-colors"
@@ -130,12 +133,12 @@ export default function NotificationBell({
           className="absolute right-0 top-full mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-xl overflow-hidden z-40"
         >
           <div className="flex items-center justify-between px-4 py-2.5 border-b border-[var(--border)]">
-            <span className="text-sm font-semibold">Notificaciones</span>
-            <span className="text-xs text-[var(--ink-muted)]">últimas {summaries.length}</span>
+            <span className="text-sm font-semibold">{es ? "Notificaciones" : "Notifications"}</span>
+            <span className="text-xs text-[var(--ink-muted)]">{es ? "últimas" : "latest"} {summaries.length}</span>
           </div>
 
           {summaries.length === 0 ? (
-            <div className="px-4 py-6 text-sm text-[var(--ink-muted)] text-center">Sin novedades todavía.</div>
+            <div className="px-4 py-6 text-sm text-[var(--ink-muted)] text-center">{es ? "Sin novedades todavía." : "Nothing new yet."}</div>
           ) : (
             <ul className="max-h-96 overflow-auto divide-y divide-[var(--border)]">
               {summaries.map((s) => (
@@ -160,7 +163,11 @@ export default function NotificationBell({
                         <span className="text-[10px] text-[var(--ink-muted)] whitespace-nowrap shrink-0">{relTime(s.completedAt)}</span>
                       </span>
                       <span className="block text-xs text-[var(--ink-muted)] truncate">
-                        {s.loggedCount > 0 ? `registró ${s.loggedCount} ejercicio${s.loggedCount === 1 ? "" : "s"}` : "completó el entreno"}
+                        {s.loggedCount > 0
+                          ? (es
+                              ? `registró ${s.loggedCount} ejercicio${s.loggedCount === 1 ? "" : "s"}`
+                              : `logged ${s.loggedCount} exercise${s.loggedCount === 1 ? "" : "s"}`)
+                          : (es ? "completó el entreno" : "completed the workout")}
                         {s.day ? ` · ${s.day}` : ""}
                         {s.intensityFeedback != null ? ` · int ${s.intensityFeedback}/5` : ""}
                       </span>
@@ -176,7 +183,7 @@ export default function NotificationBell({
             onClick={() => setOpen(false)}
             className="block px-4 py-2.5 text-center text-sm font-semibold text-[var(--primary)] border-t border-[var(--border)] hover:bg-[var(--surface-2)]"
           >
-            Ver todas →
+            {es ? "Ver todas" : "View all"} →
           </Link>
         </div>
       )}

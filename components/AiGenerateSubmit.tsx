@@ -17,7 +17,8 @@ import { useFormStatus } from "react-dom";
  * The parent form stays a plain <form action={serverAction}> — no extra
  * client state plumbing; useFormStatus reads the native pending state.
  */
-export default function AiGenerateSubmit({ label, pendingLabel }: { label: string; pendingLabel?: string }) {
+export default function AiGenerateSubmit({ label, pendingLabel, lang = "es" }: { label: string; pendingLabel?: string; lang?: string }) {
+  const es = lang === "es";
   const { pending } = useFormStatus();
   const [elapsed, setElapsed] = useState(0);
 
@@ -34,12 +35,12 @@ export default function AiGenerateSubmit({ label, pendingLabel }: { label: strin
   const hint = !pending
     ? null
     : elapsed < 10
-      ? "Enviando a la IA…"
+      ? (es ? "Enviando a la IA…" : "Sending to the AI…")
       : elapsed < 25
-        ? "La IA está pensando…"
+        ? (es ? "La IA está pensando…" : "The AI is thinking…")
         : elapsed < 45
-          ? "Estructurando semanas y días…"
-          : "Casi listo, puede tardar hasta 60s";
+          ? (es ? "Estructurando semanas y días…" : "Structuring weeks and days…")
+          : (es ? "Casi listo, puede tardar hasta 60s" : "Almost there, this can take up to 60s");
 
   return (
     <div className="space-y-2">
@@ -51,7 +52,7 @@ export default function AiGenerateSubmit({ label, pendingLabel }: { label: strin
         {pending ? (
           <>
             <Spinner />
-            <span>{pendingLabel ?? "Generando…"}</span>
+            <span>{pendingLabel ?? (es ? "Generando…" : "Generating…")}</span>
             <span className="text-xs opacity-80 tabular-nums">{elapsed}s</span>
           </>
         ) : (

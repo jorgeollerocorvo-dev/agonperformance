@@ -17,6 +17,7 @@ import { Card } from "@/components/ui/Card";
 export default async function AthleteMovementsPage({ params }: PageProps<"/[lang]/athlete/movements">) {
   const { lang } = await params;
   if (!hasLocale(lang)) notFound();
+  const es = lang === "es";
   const session = await auth();
   if (!session?.user?.id) redirect(`/${lang}/login?next=${encodeURIComponent(`/${lang}/athlete/movements`)}`);
 
@@ -90,15 +91,17 @@ export default async function AthleteMovementsPage({ params }: PageProps<"/[lang
   return (
     <div className="space-y-6 max-w-3xl mx-auto pb-16">
       <header>
-        <h1 className="text-2xl font-bold">Mi historial de movimientos</h1>
+        <h1 className="text-2xl font-bold">{es ? "Mi historial de movimientos" : "My movement history"}</h1>
         <p className="text-sm text-[var(--ink-muted)] mt-1">
-          Cada ejercicio que has entrenado. {list.length} movimientos distintos · {rows.length} veces programados.
+          {es
+            ? `Cada ejercicio que has entrenado. ${list.length} movimientos distintos · ${rows.length} veces programados.`
+            : `Every exercise you've trained. ${list.length} different movements · ${rows.length} times programmed.`}
         </p>
       </header>
 
       {list.length === 0 ? (
         <Card>
-          <p className="text-sm text-[var(--ink-muted)]">Aún no tienes movimientos registrados. Cuando tu coach programe entrenos aparecerán aquí.</p>
+          <p className="text-sm text-[var(--ink-muted)]">{es ? "Aún no tienes movimientos registrados. Cuando tu coach programe entrenos aparecerán aquí." : "No movements yet. When your coach programs your training, it'll show up here."}</p>
         </Card>
       ) : (
         <Card padded={false} className="divide-y divide-[var(--border)]">
@@ -107,11 +110,11 @@ export default async function AthleteMovementsPage({ params }: PageProps<"/[lang
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
                   <div className="font-semibold text-sm truncate">{m.name}</div>
-                  {m.hasVideo && <span className="text-[0.65rem] text-emerald-700" title="Hay video demo">▶</span>}
+                  {m.hasVideo && <span className="text-[0.65rem] text-emerald-700" title={es ? "Hay video demo" : "Demo video available"}>▶</span>}
                 </div>
                 <div className="text-xs text-[var(--ink-muted)] mt-0.5">
-                  {m.timesProgrammed}× programado{m.timesLogged > 0 ? ` · ${m.timesLogged} con registro` : ""}
-                  {m.firstDate && m.lastDate && ` · desde ${m.firstDate}`}
+                  {m.timesProgrammed}× {es ? "programado" : "programmed"}{m.timesLogged > 0 ? ` · ${m.timesLogged} ${es ? "con registro" : "logged"}` : ""}
+                  {m.firstDate && m.lastDate && ` · ${es ? "desde" : "since"} ${m.firstDate}`}
                 </div>
               </div>
               {m.timesLogged > 0 && (
@@ -119,7 +122,7 @@ export default async function AthleteMovementsPage({ params }: PageProps<"/[lang
                   href={`/${lang}/athlete/evolution`}
                   className="text-xs text-[var(--primary)] font-semibold hover:underline shrink-0"
                 >
-                  Ver evolución →
+                  {es ? "Ver evolución" : "View progress"} →
                 </Link>
               )}
             </div>
@@ -128,7 +131,7 @@ export default async function AthleteMovementsPage({ params }: PageProps<"/[lang
       )}
 
       <div className="text-xs text-center text-[var(--ink-muted)]">
-        <Link href={`/${lang}/athlete/account`} className="hover:underline">← Mi cuenta</Link>
+        <Link href={`/${lang}/athlete/account`} className="hover:underline">← {es ? "Mi cuenta" : "My account"}</Link>
       </div>
     </div>
   );

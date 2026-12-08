@@ -14,7 +14,8 @@ type Row = {
  * renders the series that actually have data — a fresh athlete with just
  * weight logged doesn't get 3 empty lines.
  */
-export default function MeasurementChart({ data }: { data: Row[] }) {
+export default function MeasurementChart({ data, lang = "es" }: { data: Row[]; lang?: string }) {
+  const es = lang === "es";
   const hasWeight = data.some((d) => d.weightKg != null);
   const hasWaist = data.some((d) => d.waistCm != null);
   const hasBf = data.some((d) => d.bodyFatPct != null);
@@ -28,9 +29,9 @@ export default function MeasurementChart({ data }: { data: Row[] }) {
           <YAxis tick={{ fontSize: 10 }} />
           <Tooltip />
           <Legend wrapperStyle={{ fontSize: 12 }} />
-          {hasWeight && <Line type="monotone" dataKey="weightKg" name="Peso" stroke="#4f46e5" strokeWidth={2} dot={false} connectNulls />}
-          {hasWaist && <Line type="monotone" dataKey="waistCm" name="Cintura" stroke="#059669" strokeWidth={2} dot={false} connectNulls />}
-          {hasBf && <Line type="monotone" dataKey="bodyFatPct" name="% Grasa" stroke="#dc2626" strokeWidth={2} dot={false} connectNulls />}
+          {hasWeight && <Line type="monotone" dataKey="weightKg" name={es ? "Peso" : "Weight"} stroke="#4f46e5" strokeWidth={2} dot={false} connectNulls />}
+          {hasWaist && <Line type="monotone" dataKey="waistCm" name={es ? "Cintura" : "Waist"} stroke="#059669" strokeWidth={2} dot={false} connectNulls />}
+          {hasBf && <Line type="monotone" dataKey="bodyFatPct" name={es ? "% Grasa" : "% Body fat"} stroke="#dc2626" strokeWidth={2} dot={false} connectNulls />}
         </LineChart>
       </ResponsiveContainer>
     </div>
