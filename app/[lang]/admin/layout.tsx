@@ -35,6 +35,7 @@ export default async function AdminLayout({
     { href: `/${lang}/admin/library`, label: "Video Library", icon: <GridIcon className="w-5 h-5" /> },
     { href: `/${lang}/admin/ai-studio`, label: "AGON AI HQ", icon: <SparklesIcon className="w-5 h-5" /> },
     { href: `/${lang}/admin/hq`, label: "HQ Workers", icon: <SparklesIcon className="w-5 h-5" /> },
+    { href: `/${lang}/admin/head-coach`, label: "AI Head Coach", icon: <SparklesIcon className="w-5 h-5" /> },
     { href: `/${lang}/admin/finance`, label: "Finance", icon: <ShoppingBagIcon className="w-5 h-5" /> },
     { href: `/${lang}/admin/testimonials`, label: "Testimonials", icon: <StarIcon className="w-5 h-5" /> },
     { href: `/${lang}/coach`, label: dict.coach.dashboard ?? "Coach Dashboard", icon: <GridIcon className="w-5 h-5" /> },
@@ -68,6 +69,7 @@ export default async function AdminLayout({
             <Link href={`/${lang}/admin/library`} className={navLink}>Video Library</Link>
             <Link href={`/${lang}/admin/ai-studio`} className={navLink}>AGON AI HQ</Link>
             <Link href={`/${lang}/admin/hq`} className={navLink}>HQ Workers</Link>
+            <Link href={`/${lang}/admin/head-coach`} className={navLink}>AI Head Coach</Link>
             <Link href={`/${lang}/admin/finance`} className={navLink}>Finance</Link>
           </nav>
 
