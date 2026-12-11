@@ -19,6 +19,8 @@
  * respond to inbound messages, so we stay inside this bucket by design.
  */
 
+import { whatsappEnabled } from "@/lib/features";
+
 const META_API = "https://graph.facebook.com/v22.0";
 
 export function isWhatsAppConfigured(): boolean {
@@ -37,6 +39,9 @@ export function normalizePhone(phone: string | null | undefined): string | null 
 }
 
 export async function sendWhatsAppText(toPhone: string, body: string): Promise<{ wamid?: string; error?: string }> {
+  // Connection shelved (WHATSAPP_ENABLED !== "true"): never send outbound
+  // messages, even if the Meta credentials are still present. Reversible.
+  if (!whatsappEnabled()) return { error: "WhatsApp disabled" };
   if (!isWhatsAppConfigured()) return { error: "WhatsApp not configured" };
   const phoneId = process.env.WHATSAPP_PHONE_ID!.trim();
   const token = process.env.WHATSAPP_ACCESS_TOKEN!.trim();
