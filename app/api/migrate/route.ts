@@ -1,7 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { auth } from "@/auth";
+import { isJorge } from "@/lib/jorge";
 
 async function runMigrations(req: NextRequest) {
+  // Owner-only: this runs DDL and a data-healing sweep on the production DB.
+  // It used to be completely unauthenticated — anyone on the internet could
+  // trigger repeated heavy writes. Gate it behind the owner session.
+  const session = await auth();
+  if (!session?.user || !isJorge(session)) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
+  }
+
   try {
     // Create the ConsultationSlot table
     await prisma.$executeRawUnsafe(`
@@ -122,8 +132,10 @@ async function runMigrations(req: NextRequest) {
       athleteLinksHealed,
     });
   } catch (error) {
+    // Log the full error server-side; return a generic message so we don't
+    // disclose schema / driver internals to the caller.
     console.error("Migration error:", error);
-    return NextResponse.json({ success: false, error: String(error) }, { status: 500 });
+    return NextResponse.json({ success: false, error: "Migration failed. Check server logs." }, { status: 500 });
   }
 }
 
