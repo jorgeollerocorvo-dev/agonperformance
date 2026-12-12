@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { sendWhatsAppText, isWhatsAppConfigured, normalizePhone } from "@/lib/whatsapp";
 import { respondToInbound } from "@/lib/whatsapp-ai";
 import { pushToUser } from "@/lib/push";
+import { whatsappEnabled } from "@/lib/features";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -37,6 +38,11 @@ function verifyMetaSignature(raw: string, header: string | null): boolean | null
  * challenge echoed back when the verify_token matches.
  */
 export async function GET(req: Request) {
+  // WhatsApp is shelved (WHATSAPP_ENABLED !== "true"): refuse the Meta
+  // verification handshake so the webhook cannot be (re)subscribed while the
+  // connection is turned off. Flip the flag back on to restore it.
+  if (!whatsappEnabled()) return new NextResponse("disabled", { status: 403 });
+
   const url = new URL(req.url);
   const mode = url.searchParams.get("hub.mode");
   const token = url.searchParams.get("hub.verify_token");
@@ -65,6 +71,11 @@ export async function GET(req: Request) {
  */
 export async function POST(req: Request) {
   try {
+    // Connection shelved: don't parse, respond, send, or write anything.
+    // Inert 200 so Meta doesn't retry. Re-enable via WHATSAPP_ENABLED=true.
+    if (!whatsappEnabled()) {
+      return NextResponse.json({ ok: true, note: "whatsapp disabled" });
+    }
     if (!isWhatsAppConfigured()) {
       return NextResponse.json({ ok: true, note: "whatsapp not configured" });
     }
