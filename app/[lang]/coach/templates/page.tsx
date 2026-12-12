@@ -20,9 +20,11 @@ export default async function TemplatesPage({ params }: PageProps<"/[lang]/coach
   return (
     <div className="space-y-6 max-w-2xl mx-auto pb-16">
       <header>
-        <h1 className="text-2xl font-bold">Plantillas de mensajes</h1>
+        <h1 className="text-2xl font-bold">{lang === "es" ? "Plantillas de mensajes" : "Message templates"}</h1>
         <p className="text-sm text-[var(--ink-muted)] mt-1">
-          Guarda respuestas rápidas y envíalas con un click desde cualquier conversación. Ahorra teclear "buen trabajo hoy" 20 veces al día.
+          {lang === "es"
+            ? 'Guarda respuestas rápidas y envíalas con un click desde cualquier conversación. Ahorra teclear "buen trabajo hoy" 20 veces al día.'
+            : 'Save quick replies and send them with one click from any conversation. Saves typing "great work today" 20 times a day.'}
         </p>
       </header>
 
@@ -30,24 +32,24 @@ export default async function TemplatesPage({ params }: PageProps<"/[lang]/coach
         <form action={createTemplate} className="space-y-2">
           <input
             name="label"
-            placeholder="Título corto (ej. Bienvenida)"
+            placeholder={lang === "es" ? "Título corto (ej. Bienvenida)" : "Short title (e.g. Welcome)"}
             required
             className={inputCls}
           />
           <textarea
             name="body"
-            placeholder="Texto que se enviará..."
+            placeholder={lang === "es" ? "Texto que se enviará..." : "Message that will be sent..."}
             rows={3}
             required
             className={inputCls}
           />
-          <Button type="submit" size="sm">Añadir</Button>
+          <Button type="submit" size="sm">{lang === "es" ? "Añadir" : "Add"}</Button>
         </form>
       </Card>
 
       {templates.length === 0 ? (
         <Card>
-          <p className="text-sm text-[var(--ink-muted)]">Aún no has creado plantillas.</p>
+          <p className="text-sm text-[var(--ink-muted)]">{lang === "es" ? "Aún no has creado plantillas." : "You haven't created any templates yet."}</p>
         </Card>
       ) : (
         <div className="space-y-2">
@@ -60,7 +62,7 @@ export default async function TemplatesPage({ params }: PageProps<"/[lang]/coach
                 </div>
                 <form action={deleteTemplate}>
                   <input type="hidden" name="id" value={t.id} />
-                  <button type="submit" className="text-xs text-[var(--danger)] hover:underline shrink-0">borrar</button>
+                  <button type="submit" className="text-xs text-[var(--danger)] hover:underline shrink-0">{lang === "es" ? "borrar" : "delete"}</button>
                 </form>
               </div>
             </Card>

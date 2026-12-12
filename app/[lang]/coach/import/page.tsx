@@ -154,12 +154,14 @@ export default async function ImportProgramPage({ params, searchParams }: PagePr
         <div className="flex items-start gap-3">
           <span className="text-2xl">📸</span>
           <div className="flex-1">
-            <h3 className="font-semibold mb-1">Importar desde fotos de libreta</h3>
+            <h3 className="font-semibold mb-1">{lang === "es" ? "Importar desde fotos de libreta" : "Import from notebook photos"}</h3>
             <p className="text-sm text-[var(--ink-muted)] mb-2">
-              ¿Tienes fotos de una libreta de entrenamiento? La IA lee la fecha, los ejercicios y los pesos usados de cada foto y los escribe automáticamente en el calendario del atleta como notas de sesión.
+              {lang === "es"
+                ? "¿Tienes fotos de una libreta de entrenamiento? La IA lee la fecha, los ejercicios y los pesos usados de cada foto y los escribe automáticamente en el calendario del atleta como notas de sesión."
+                : "Got photos of a training notebook? The AI reads the date, exercises and weights used from each photo and writes them automatically into the athlete's calendar as session notes."}
             </p>
             <Link href={`/${lang}/coach/import/photos`} className="inline-block text-sm font-semibold text-[var(--primary)] hover:underline">
-              → Abrir importación por fotos
+              → {lang === "es" ? "Abrir importación por fotos" : "Open photo import"}
             </Link>
           </div>
         </div>

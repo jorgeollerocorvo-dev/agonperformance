@@ -36,7 +36,7 @@ const RECENT_DAYS = 21;
  * instance at most is mounted (only the expanded tile), so a roster with
  * dozens of movements still opens fast (STANDARDS #2).
  */
-export default function EvolutionChart({ series, lang = "es" }: { series: Series[]; lang?: Lang }) {
+export default function EvolutionChart({ series, lang = "en" }: { series: Series[]; lang?: Lang }) {
   const t = dict(lang);
   const categories = useMemo(
     () => Array.from(new Set(series.map((s) => (s.isBenchmark ? s.category : "custom")))),
@@ -552,7 +552,9 @@ function dict(lang: Lang) {
     gymnastics: "Gimnasia",
     custom: "Otros",
   };
-  return lang === "en" ? en : es;
+  // English is the default; Spanish only for "es". Arabic (and anything else)
+  // falls back to English, matching the app-wide i18n convention.
+  return lang === "es" ? es : en;
 }
 
 function catLabel(c: string, t: Dict): string {

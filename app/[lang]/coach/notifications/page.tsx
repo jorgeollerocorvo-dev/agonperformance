@@ -9,17 +9,17 @@ import MarkNotificationsSeen from "@/components/MarkNotificationsSeen";
 
 export const dynamic = "force-dynamic";
 
-function relativeTime(iso: string): string {
+function relativeTime(iso: string, es: boolean): string {
   const then = Date.parse(iso);
   if (Number.isNaN(then)) return "";
   const diffMin = Math.round((Date.now() - then) / 60000);
-  if (diffMin < 1) return "ahora mismo";
-  if (diffMin < 60) return `hace ${diffMin} min`;
+  if (diffMin < 1) return es ? "ahora mismo" : "just now";
+  if (diffMin < 60) return es ? `hace ${diffMin} min` : `${diffMin} min ago`;
   const diffH = Math.round(diffMin / 60);
-  if (diffH < 24) return `hace ${diffH} h`;
+  if (diffH < 24) return es ? `hace ${diffH} h` : `${diffH} h ago`;
   const diffD = Math.round(diffH / 24);
-  if (diffD === 1) return "ayer";
-  if (diffD < 7) return `hace ${diffD} días`;
+  if (diffD === 1) return es ? "ayer" : "yesterday";
+  if (diffD < 7) return es ? `hace ${diffD} días` : `${diffD} days ago`;
   return new Date(then).toISOString().slice(0, 10);
 }
 
@@ -39,6 +39,7 @@ export default async function CoachNotificationsPage({
   const { lang } = await params;
   if (!hasLocale(lang)) notFound();
   await getDictionary(lang);
+  const es = lang === "es"; // English default; Spanish only for "es"
 
   const session = await auth();
   if (!session?.user?.id) {
@@ -56,16 +57,16 @@ export default async function CoachNotificationsPage({
       <MarkNotificationsSeen />
 
       <header className="flex items-baseline gap-3 flex-wrap">
-        <h1 className="text-2xl font-semibold">🔔 Notificaciones</h1>
+        <h1 className="text-2xl font-semibold">🔔 {es ? "Notificaciones" : "Notifications"}</h1>
         <span className="text-sm text-[var(--ink-muted)]">
-          Actividad de tus clientes — entrenos completados y datos registrados
+          {es ? "Actividad de tus clientes — entrenos completados y datos registrados" : "Your clients' activity — workouts completed and data logged"}
         </span>
       </header>
 
       {notifications.length === 0 ? (
         <Card>
           <p className="text-sm text-[var(--ink-muted)]">
-            Todavía no hay actividad. Cuando un cliente complete un entreno o registre sus pesos, aparecerá aquí.
+            {es ? "Todavía no hay actividad. Cuando un cliente complete un entreno o registre sus pesos, aparecerá aquí." : "No activity yet. When a client completes a workout or logs their weights, it'll show up here."}
           </p>
         </Card>
       ) : (
@@ -96,13 +97,13 @@ export default async function CoachNotificationsPage({
                       )}
                     </div>
                     <span className="text-xs text-[var(--ink-muted)] whitespace-nowrap shrink-0">
-                      {relativeTime(n.completedAt)}
+                      {relativeTime(n.completedAt, es)}
                     </span>
                   </div>
 
                   {/* What they did */}
                   <p className="text-sm text-[var(--ink-muted)] mt-1">
-                    {n.hasData ? "Registró datos en" : "Completó"}{" "}
+                    {n.hasData ? (es ? "Registró datos en" : "Logged data in") : (es ? "Completó" : "Completed")}{" "}
                     <Link href={`/${lang}/coach/programs/${n.programId}`} className="text-[var(--primary)] hover:underline">
                       {n.programTitle}
                     </Link>{" "}
@@ -144,7 +145,7 @@ export default async function CoachNotificationsPage({
                     <div className="mt-3 rounded-lg bg-amber-50 border border-amber-200 px-3 py-2 text-sm">
                       {n.intensityFeedback != null && (
                         <span className="font-semibold text-amber-900">
-                          Intensidad {n.intensityFeedback}/5
+                          {es ? "Intensidad" : "Intensity"} {n.intensityFeedback}/5
                         </span>
                       )}
                       {n.intensityReview && (

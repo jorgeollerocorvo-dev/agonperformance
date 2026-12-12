@@ -9,6 +9,7 @@ import { whatsappEnabled } from "@/lib/features";
 export default async function CoachDashboard({ params }: PageProps<"/[lang]/coach">) {
   const { lang } = await params;
   if (!hasLocale(lang)) notFound();
+  const es = lang === "es";
   const dict = await getDictionary(lang);
   const session = await auth();
   if (!session?.user?.id) redirect(`/${lang}/login?next=${encodeURIComponent(`/${lang}/coach`)}`);
@@ -117,10 +118,10 @@ export default async function CoachDashboard({ params }: PageProps<"/[lang]/coac
           </Link>
         )}
         <Link href={`/${lang}/coach/templates`} className="text-xs rounded-full bg-[var(--surface)] border border-[var(--border)] px-3 py-1.5 hover:bg-[var(--surface-2)]">
-          💬 Plantillas de mensajes
+          💬 {es ? "Plantillas de mensajes" : "Message templates"}
         </Link>
         <Link href={`/${lang}/coach/import/photos`} className="text-xs rounded-full bg-[var(--surface)] border border-[var(--border)] px-3 py-1.5 hover:bg-[var(--surface-2)]">
-          📸 Importar desde fotos
+          📸 {es ? "Importar desde fotos" : "Import from photos"}
         </Link>
       </section>
 

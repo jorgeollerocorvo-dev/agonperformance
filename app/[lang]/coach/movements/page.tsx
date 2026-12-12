@@ -147,14 +147,14 @@ export default async function MovementsAdmin({ params, searchParams }: PageProps
             <input
               type="text"
               name="nameEn"
-              placeholder="Exercise name (English)"
+              placeholder={lang === "es" ? "Nombre del ejercicio (Inglés)" : "Exercise name (English)"}
               required
               className="rounded-xl border border-[var(--border)] bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-soft)] focus:border-[var(--primary)]"
             />
             <input
               type="text"
               name="nameEs"
-              placeholder="Nombre del ejercicio (Español, opcional)"
+              placeholder={lang === "es" ? "Nombre del ejercicio (Español, opcional)" : "Exercise name (Spanish, optional)"}
               className="rounded-xl border border-[var(--border)] bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary-soft)] focus:border-[var(--primary)]"
             />
           </div>
