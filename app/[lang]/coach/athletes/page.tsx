@@ -6,10 +6,13 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { getDictionary, hasLocale } from "../../dictionaries";
 import { getCoachContext, athleteScope } from "@/lib/coach-access";
+import { assessEmailForClientLink } from "@/lib/athlete-linking";
 import DeleteAthleteButton from "@/components/DeleteAthleteButton";
 
-export default async function AthletesPage({ params }: PageProps<"/[lang]/coach/athletes">) {
+export default async function AthletesPage({ params, searchParams }: PageProps<"/[lang]/coach/athletes">) {
   const { lang } = await params;
+  const sp = await searchParams;
+  const formError = typeof sp?.error === "string" ? sp.error : null;
   if (!hasLocale(lang)) notFound();
   const dict = await getDictionary(lang);
   const session = await auth();
@@ -78,11 +81,18 @@ export default async function AthletesPage({ params }: PageProps<"/[lang]/coach/
     const loginPassword = String(formData.get("loginPassword") ?? "");
 
     // Pre-flight validation so we redirect BEFORE opening the transaction.
+    // When a login is requested and the email already has an account, LINK
+    // that existing account instead of refusing (the orphan-signup case),
+    // unless it's a coach account or already another coach's client.
+    let existingUserId: string | null = null;
     if (createLogin) {
       if (!email) redirect(`/${lang}/coach/athletes?error=login_email`);
       if (loginPassword.length < 6) redirect(`/${lang}/coach/athletes?error=login_password`);
-      const exists = await prisma.user.findUnique({ where: { email: email! } });
-      if (exists) redirect(`/${lang}/coach/athletes?error=email_taken`);
+      const assessment = await assessEmailForClientLink(email!, null);
+      if (assessment && !assessment.ok) {
+        redirect(`/${lang}/coach/athletes?error=${assessment.reason === "is_coach" ? "email_is_coach" : "email_linked_elsewhere"}`);
+      }
+      if (assessment?.ok) existingUserId = assessment.userId;
     }
 
     // Wrap the full athlete-plus-login creation in a transaction so we never
@@ -93,17 +103,29 @@ export default async function AthletesPage({ params }: PageProps<"/[lang]/coach/
 
       if (createLogin) {
         const hash = await bcrypt.hash(loginPassword, 10);
-        const u = await tx.user.create({
-          data: {
-            email,
-            passwordHash: hash,
-            fullName,
-            displayName: fullName,
-            preferredLanguage: lang === "es" ? "ES" : lang === "ar" ? "AR" : "EN",
-            roles: { create: [{ role: "CLIENT" }] },
-          },
-        });
-        userId = u.id;
+        if (existingUserId) {
+          // Reuse the existing account: set the password the coach typed so
+          // there's a known credential, and make sure it has the CLIENT role.
+          await tx.user.update({ where: { id: existingUserId }, data: { passwordHash: hash } });
+          await tx.userRole.upsert({
+            where: { userId_role: { userId: existingUserId, role: "CLIENT" } },
+            create: { userId: existingUserId, role: "CLIENT" },
+            update: {},
+          });
+          userId = existingUserId;
+        } else {
+          const u = await tx.user.create({
+            data: {
+              email,
+              passwordHash: hash,
+              fullName,
+              displayName: fullName,
+              preferredLanguage: lang === "es" ? "ES" : lang === "ar" ? "AR" : "EN",
+              roles: { create: [{ role: "CLIENT" }] },
+            },
+          });
+          userId = u.id;
+        }
       }
 
       // Auto-assign the next human-readable number (#1, #2…) within this
@@ -149,7 +171,7 @@ export default async function AthletesPage({ params }: PageProps<"/[lang]/coach/
       return created;
     }, { timeout: 15_000, maxWait: 5_000 });
 
-    redirect(`/${lang}/coach/athletes/${athlete.id}${createLogin ? "?accountCreated=1" : ""}`);
+    redirect(`/${lang}/coach/athletes/${athlete.id}${createLogin ? (existingUserId ? "?loginLinked=1" : "?accountCreated=1") : ""}`);
   }
 
   async function deleteAthlete(formData: FormData) {
@@ -206,6 +228,16 @@ export default async function AthletesPage({ params }: PageProps<"/[lang]/coach/
   return (
     <div className="space-y-8">
       <h1 className="text-2xl font-semibold">{dict.nav.athletes}</h1>
+
+      {formError && (
+        <div className="rounded-xl bg-[var(--danger-soft)] border border-[var(--danger)]/30 text-[var(--danger)] px-3 py-2 text-sm">
+          {formError === "name" && (lang === "es" ? "El nombre es obligatorio." : "Name is required.")}
+          {formError === "login_email" && (lang === "es" ? "Hace falta un correo para crear el acceso." : "An email is required to create a login.")}
+          {formError === "login_password" && (lang === "es" ? "La contraseña debe tener al menos 6 caracteres." : "Password must be at least 6 characters.")}
+          {formError === "email_is_coach" && (lang === "es" ? "Ese correo pertenece a una cuenta de entrenador y no puede vincularse como cliente." : "That email belongs to a coach account and can't be linked as a client.")}
+          {formError === "email_linked_elsewhere" && (lang === "es" ? "Ese correo ya está vinculado a otro atleta." : "That email is already linked to another athlete.")}
+        </div>
+      )}
 
       <form action={createAthlete} className="rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4 grid gap-3 grid-cols-1 sm:grid-cols-2">
         <h2 className="text-lg font-medium sm:col-span-2">{dict.coach.addAthlete}</h2>

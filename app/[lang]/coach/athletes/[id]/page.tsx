@@ -16,6 +16,7 @@ import CoachAssignmentPicker from "@/components/CoachAssignmentPicker";
 import { reassignAthleteToCoach } from "../../../admin/coaches/[coachId]/actions";
 import { isJorge } from "@/lib/jorge";
 import { getCoachContext, athleteScope } from "@/lib/coach-access";
+import { assessEmailForClientLink, linkExistingUserToAthlete } from "@/lib/athlete-linking";
 import Tabs from "@/components/Tabs";
 import ClientPasswordPanel from "./ClientPasswordPanel";
 
@@ -88,6 +89,7 @@ export default async function AthleteDetail({ params, searchParams }: PageProps<
   }
 
   const accountCreated = sp?.accountCreated === "1" || sp?.loginCreated === "1";
+  const accountLinked = sp?.loginLinked === "1" || sp?.accountLinked === "1";
   const passwordReset = sp?.passwordReset === "1";
 
   async function updateAthlete(formData: FormData) {
@@ -160,16 +162,35 @@ export default async function AthleteDetail({ params, searchParams }: PageProps<
     const password = String(formData.get("loginPassword") ?? "");
     if (!email) redirect(`/${langParam}/coach/athletes/${athleteId}?loginErr=email`);
     if (password.length < 6) redirect(`/${langParam}/coach/athletes/${athleteId}?loginErr=short`);
-    const existing = await prisma.user.findUnique({ where: { email } });
-    if (existing) redirect(`/${langParam}/coach/athletes/${athleteId}?loginErr=taken`);
+
+    // If an account already exists for this email, LINK it to this athlete
+    // instead of refusing. This is the common case the coach hits after a
+    // client self-registered (an orphan login with no roster entry). Guard
+    // against hijacking a coach account or another coach's client.
+    const assessment = await assessEmailForClientLink(email, a.id);
+    if (assessment && !assessment.ok) {
+      redirect(`/${langParam}/coach/athletes/${athleteId}?loginErr=${assessment.reason}`);
+    }
 
     const hash = await bcrypt.hash(password, 10);
+    const linkedExisting = assessment?.ok === true;
 
-    // Wrap the 3-step login setup in a transaction: user creation, athlete
+    // Wrap the login setup in a transaction: user creation/linking, athlete
     // linking (via userId), and AthleteLink insertion must all succeed or
     // all fail. Previously these ran sequentially — if any middle step
     // errored the athlete ended up half-linked and couldn't see workouts.
     await prisma.$transaction(async (tx) => {
+      if (assessment?.ok) {
+        // Existing account → attach it (and set the password the coach typed,
+        // so there's a predictable credential to hand the client).
+        await linkExistingUserToAthlete(tx, {
+          userId: assessment.userId,
+          athleteId: a.id,
+          email,
+          passwordHash: hash,
+        });
+        return;
+      }
       const u = await tx.user.create({
         data: {
           email,
@@ -193,7 +214,7 @@ export default async function AthleteDetail({ params, searchParams }: PageProps<
       });
     }, { timeout: 15_000, maxWait: 5_000 });
 
-    redirect(`/${langParam}/coach/athletes/${athleteId}?loginCreated=1`);
+    redirect(`/${langParam}/coach/athletes/${athleteId}?${linkedExisting ? "loginLinked=1" : "loginCreated=1"}`);
   }
 
   async function importProgramForAthlete(formData: FormData) {
@@ -303,14 +324,22 @@ export default async function AthleteDetail({ params, searchParams }: PageProps<
             ✓ {dict.coach.accountCreated ?? "Login created. Tell the athlete to log in with their email and the password you set."}
           </div>
         )}
+        {accountLinked && (
+          <div className="mb-3 rounded-xl bg-[var(--success-soft)] border border-[var(--success)]/30 text-[var(--success)] px-3 py-2 text-sm">
+            ✓ {lang === "es"
+              ? "Se encontró una cuenta con ese correo y se vinculó a este atleta. La contraseña que escribiste ya funciona para iniciar sesión."
+              : "Found an existing account with that email and linked it to this athlete. The password you set now works for login."}
+          </div>
+        )}
         {passwordReset && (
           <div className="mb-3 rounded-xl bg-[var(--success-soft)] border border-[var(--success)]/30 text-[var(--success)] px-3 py-2 text-sm">
             ✓ {dict.coach.passwordReset ?? "Password reset."}
           </div>
         )}
-        {sp?.loginErr === "email" && <div className="mb-3 rounded-xl bg-[var(--danger-soft)] border border-[var(--danger)]/30 text-[var(--danger)] px-3 py-2 text-sm">Email is required.</div>}
-        {sp?.loginErr === "short" && <div className="mb-3 rounded-xl bg-[var(--danger-soft)] border border-[var(--danger)]/30 text-[var(--danger)] px-3 py-2 text-sm">Password must be at least 6 characters.</div>}
-        {sp?.loginErr === "taken" && <div className="mb-3 rounded-xl bg-[var(--danger-soft)] border border-[var(--danger)]/30 text-[var(--danger)] px-3 py-2 text-sm">That email already has an account.</div>}
+        {sp?.loginErr === "email" && <div className="mb-3 rounded-xl bg-[var(--danger-soft)] border border-[var(--danger)]/30 text-[var(--danger)] px-3 py-2 text-sm">{lang === "es" ? "El correo es obligatorio." : "Email is required."}</div>}
+        {sp?.loginErr === "short" && <div className="mb-3 rounded-xl bg-[var(--danger-soft)] border border-[var(--danger)]/30 text-[var(--danger)] px-3 py-2 text-sm">{lang === "es" ? "La contraseña debe tener al menos 6 caracteres." : "Password must be at least 6 characters."}</div>}
+        {sp?.loginErr === "is_coach" && <div className="mb-3 rounded-xl bg-[var(--danger-soft)] border border-[var(--danger)]/30 text-[var(--danger)] px-3 py-2 text-sm">{lang === "es" ? "Ese correo pertenece a una cuenta de entrenador y no puede vincularse como cliente." : "That email belongs to a coach account and can't be linked as a client."}</div>}
+        {sp?.loginErr === "linked_elsewhere" && <div className="mb-3 rounded-xl bg-[var(--danger-soft)] border border-[var(--danger)]/30 text-[var(--danger)] px-3 py-2 text-sm">{lang === "es" ? "Ese correo ya está vinculado a otro atleta." : "That email is already linked to another athlete."}</div>}
 
         {athlete.user ? (
           <>
