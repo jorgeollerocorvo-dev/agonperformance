@@ -3,8 +3,8 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { hasLocale } from "../../dictionaries";
 import { Card, Button } from "@/components/ui/Card";
-import { isJorge, findJorgeCoachProfileId } from "@/lib/jorge";
-import { assignClientToCoach } from "./actions";
+import { isJorge, findJorgeCoachProfileId, JORGE_EMAIL } from "@/lib/jorge";
+import { assignClientToCoach, convertCoachSignupToClient } from "./actions";
 
 export default async function AdminClientsPage({ params, searchParams }: PageProps<"/[lang]/admin/clients">) {
   const { lang } = await params;
@@ -40,6 +40,18 @@ export default async function AdminClientsPage({ params, searchParams }: PagePro
     name: c.user.displayName || c.user.fullName || c.user.email || "Coach",
   }));
 
+  // Clients who accidentally signed up as a coach: an EMPTY DRAFT coach
+  // profile (no athletes, never published) and not the owner. These are the
+  // ones the old "Coach"-default signup form misrouted.
+  const miscreatedCoaches = await prisma.user.findMany({
+    where: {
+      email: { not: JORGE_EMAIL },
+      coachProfile: { is: { listingStatus: "DRAFT", athletes: { none: {} } } },
+    },
+    select: { id: true, email: true, fullName: true, displayName: true, createdAt: true },
+    orderBy: { createdAt: "desc" },
+  });
+
   const assigned = sp?.assigned === "1";
   const error = typeof sp?.error === "string" ? sp.error : null;
 
@@ -49,6 +61,8 @@ export default async function AdminClientsPage({ params, searchParams }: PagePro
     user: es ? "No se encontró esa cuenta." : "Account not found.",
     is_coach: es ? "Esa cuenta es de un entrenador." : "That account belongs to a coach.",
     linked_elsewhere: es ? "Esa cuenta ya está vinculada a otro atleta." : "That account is already linked to another athlete.",
+    is_owner: es ? "No puedes convertir la cuenta del propietario." : "You can't convert the owner account.",
+    not_empty_coach: es ? "Esa cuenta de entrenador ya tiene datos y no se puede convertir automáticamente." : "That coach account already has data and can't be auto-converted.",
   };
 
   return (
@@ -112,6 +126,49 @@ export default async function AdminClientsPage({ params, searchParams }: PagePro
             </Card>
           ))}
         </div>
+      )}
+
+      {miscreatedCoaches.length > 0 && (
+        <section className="space-y-3">
+          <div>
+            <h2 className="text-lg font-semibold">{es ? "¿Se registraron como entrenador por error?" : "Signed up as a coach by mistake?"}</h2>
+            <p className="text-sm text-[var(--ink-muted)] mt-1">
+              {es
+                ? "Estas cuentas se registraron como entrenador pero no tienen ningún atleta ni perfil publicado — normalmente es un cliente que no cambió la opción al registrarse. Conviértelas en cliente y asígnalas a un entrenador. Se conserva su contraseña."
+                : "These accounts registered as a coach but have no athletes and no published profile — usually a client who didn't switch the option at signup. Convert one to a client and assign it to a coach. Their password is kept."}
+            </p>
+          </div>
+          {miscreatedCoaches.map((u) => (
+            <Card key={u.id}>
+              <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+                <div className="min-w-0 flex-1">
+                  <div className="font-semibold truncate">{u.fullName || u.displayName || (es ? "Sin nombre" : "No name")}</div>
+                  <div className="text-sm text-[var(--ink-muted)] truncate">{u.email}</div>
+                  <div className="text-xs text-[var(--ink-muted)] mt-0.5">
+                    {es ? "Registrado como entrenador" : "Signed up as coach"} {new Date(u.createdAt).toISOString().slice(0, 10)}
+                  </div>
+                </div>
+                <form action={convertCoachSignupToClient} className="flex items-end gap-2 shrink-0">
+                  <input type="hidden" name="lang" value={lang} />
+                  <input type="hidden" name="userId" value={u.id} />
+                  <label className="text-sm">
+                    <span className="mb-1 block text-[var(--ink-muted)] text-xs">{es ? "Asignar a" : "Assign to"}</span>
+                    <select
+                      name="coachProfileId"
+                      defaultValue={jorgeCoachId ?? coachOptions[0]?.id ?? ""}
+                      className="rounded-xl border border-[var(--border)] bg-white px-3 py-2 text-sm"
+                    >
+                      {coachOptions.map((c) => (
+                        <option key={c.id} value={c.id}>{c.name}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <Button type="submit" size="sm">{es ? "Convertir y asignar" : "Convert & assign"}</Button>
+                </form>
+              </div>
+            </Card>
+          ))}
+        </section>
       )}
     </div>
   );

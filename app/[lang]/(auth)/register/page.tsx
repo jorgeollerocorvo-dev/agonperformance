@@ -21,7 +21,10 @@ export default async function RegisterPage({ params }: PageProps<"/[lang]/regist
     const email = String(formData.get("email") ?? "").toLowerCase().trim();
     const password = String(formData.get("password") ?? "");
     const fullName = String(formData.get("fullName") ?? "").trim() || null;
-    const roleChoice = formData.get("role") === "CLIENT" ? "CLIENT" : "COACH";
+    // Default to CLIENT: the overwhelming majority of self-signups are
+    // athletes, and the old COACH default silently turned clients into empty
+    // draft-coach accounts that never reached any roster. Coach is now opt-in.
+    const roleChoice = formData.get("role") === "COACH" ? "COACH" : "CLIENT";
 
     if (!email || password.length < 6) redirect(`/${lang}/register?error=1`);
     const exists = await prisma.user.findUnique({ where: { email } });
@@ -112,12 +115,12 @@ export default async function RegisterPage({ params }: PageProps<"/[lang]/regist
               <legend className="mb-1 text-[var(--ink-muted)]">{dict.auth.role}</legend>
               <div className="flex gap-2">
                 <label className="flex-1 rounded-xl border border-[var(--border)] bg-white px-3 py-2 has-[:checked]:border-[var(--primary)] has-[:checked]:bg-[var(--primary-soft)] has-[:checked]:text-[var(--primary)] cursor-pointer">
-                  <input type="radio" name="role" value="COACH" defaultChecked className="mr-2" />
-                  {dict.auth.coach}
+                  <input type="radio" name="role" value="CLIENT" defaultChecked className="mr-2" />
+                  {dict.auth.athlete}
                 </label>
                 <label className="flex-1 rounded-xl border border-[var(--border)] bg-white px-3 py-2 has-[:checked]:border-[var(--primary)] has-[:checked]:bg-[var(--primary-soft)] has-[:checked]:text-[var(--primary)] cursor-pointer">
-                  <input type="radio" name="role" value="CLIENT" className="mr-2" />
-                  {dict.auth.athlete}
+                  <input type="radio" name="role" value="COACH" className="mr-2" />
+                  {dict.auth.coach}
                 </label>
               </div>
             </fieldset>
