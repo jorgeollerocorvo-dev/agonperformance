@@ -28,14 +28,16 @@ export default async function AthleteEvolutionPage({ params }: PageProps<"/[lang
       <header className="flex items-baseline justify-between">
         <div>
           <h1 className="text-2xl font-bold">{athlete.fullName}</h1>
-          <p className="text-sm text-[var(--ink-muted)]">Evolución de movimientos</p>
+          <p className="text-sm text-[var(--ink-muted)]">{lang === "es" ? "Evolución de movimientos" : "Movement evolution"}</p>
         </div>
-        <Link href={`/${lang}/coach/athletes/${id}`} className="text-sm text-[var(--primary)] hover:underline">← Perfil</Link>
+        <Link href={`/${lang}/coach/athletes/${id}`} className="text-sm text-[var(--primary)] hover:underline">← {lang === "es" ? "Perfil" : "Profile"}</Link>
       </header>
 
       <Card>
         <div className="text-xs text-[var(--ink-muted)] mb-3">
-          Pesos levantados y tiempos de los movimientos más comunes de CrossFit. Las pestañas organizan los benchmarks estándar (The Girls, Heroes, lifts olímpicos, cardio, gimnasia) y "Otros" muestra todo lo demás que el atleta ha registrado.
+          {lang === "es"
+            ? 'Pesos levantados y tiempos de los movimientos más comunes de CrossFit. Las pestañas organizan los benchmarks estándar (The Girls, Heroes, lifts olímpicos, cardio, gimnasia) y "Otros" muestra todo lo demás que el atleta ha registrado.'
+            : 'Weights lifted and times for the most common CrossFit movements. The tabs organize the standard benchmarks (The Girls, Heroes, Olympic lifts, cardio, gymnastics) and "Other" shows everything else the athlete has logged.'}
         </div>
         <EvolutionChart series={series} lang={lang} />
       </Card>

@@ -229,14 +229,14 @@ export default async function AthleteDetail({ params, searchParams }: PageProps<
         <div className="ml-auto flex gap-2">
           {activeProgramId && (
             <Link href={`/${lang}/coach/programs/${activeProgramId}`} className="text-xs rounded-full bg-[var(--primary)] text-white px-3 py-1.5 font-semibold hover:bg-[var(--primary-hover)]">
-              🏋️ Abrir programa
+              🏋️ {lang === "es" ? "Abrir programa" : "Open program"}
             </Link>
           )}
           <Link href={`/${lang}/coach/athletes/${id}/evolution`} className="text-xs rounded-full bg-[var(--primary-soft)] text-[var(--primary)] px-3 py-1.5 font-semibold hover:opacity-80">
-            📈 Evolución
+            📈 {lang === "es" ? "Evolución" : "Evolution"}
           </Link>
           <Link href={`/${lang}/coach/athletes/${id}/engagement`} className="text-xs rounded-full bg-[var(--primary-soft)] text-[var(--primary)] px-3 py-1.5 font-semibold hover:opacity-80">
-            📊 Progreso
+            📊 {lang === "es" ? "Progreso" : "Progress"}
           </Link>
         </div>
       </header>
@@ -248,9 +248,9 @@ export default async function AthleteDetail({ params, searchParams }: PageProps<
       <>
       <Tabs
         tabs={[
-          { id: "profile", label: "Perfil", icon: "👤" },
-          { id: "programs", label: "Programas", icon: "📋", badge: athlete.programs.length || undefined },
-          { id: "access", label: "Acceso cliente", icon: "🔑" },
+          { id: "profile", label: lang === "es" ? "Perfil" : "Profile", icon: "👤" },
+          { id: "programs", label: lang === "es" ? "Programas" : "Programs", icon: "📋", badge: athlete.programs.length || undefined },
+          { id: "access", label: lang === "es" ? "Acceso cliente" : "Client access", icon: "🔑" },
           { id: "admin", label: "Admin", icon: "⚙️", hidden: !jorgeMode },
         ]}
         currentTab={t}

@@ -108,7 +108,7 @@ export default function WorkoutTimer({ compact = false }: { compact?: boolean })
       </div>
       {(mode === "amrap" || mode === "emom") && !running && (
         <label className="text-xs flex items-center gap-2">
-          <span className="text-[var(--ink-muted)]">Duración (min)</span>
+          <span className="text-[var(--ink-muted)]">Duration (min)</span>
           <input
             type="number"
             min="1"
@@ -134,7 +134,7 @@ export default function WorkoutTimer({ compact = false }: { compact?: boolean })
           </button>
         ) : (
           <button onClick={stop} className="inline-flex items-center gap-2 rounded-full bg-[var(--ink)] text-[var(--bg)] px-4 py-2 font-semibold">
-            <Pause size={14} weight="fill" /> Pausa
+            <Pause size={14} weight="fill" /> Pause
           </button>
         )}
         <button onClick={reset} className="inline-flex items-center gap-2 rounded-full bg-[var(--surface-2)] px-4 py-2">

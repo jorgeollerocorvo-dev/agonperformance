@@ -59,24 +59,30 @@ export default async function ImportPhotosPage({ params, searchParams }: PagePro
   return (
     <div className="space-y-6">
       <header>
-        <h1 className="text-3xl font-bold">Importar desde fotos</h1>
+        <h1 className="text-3xl font-bold">{lang === "es" ? "Importar desde fotos" : "Import from photos"}</h1>
         <p className="text-sm text-[var(--ink-muted)] mt-1">
-          Sube fotos de la libreta de entrenamiento (una o varias). Por cada foto, la IA lee la fecha, los ejercicios y los pesos usados, y los escribe automáticamente en el calendario del atleta en el día correspondiente. Los pesos quedan como notas de cada movimiento, como si fuese la libreta del entrenador.
+          {lang === "es"
+            ? "Sube fotos de la libreta de entrenamiento (una o varias). Por cada foto, la IA lee la fecha, los ejercicios y los pesos usados, y los escribe automáticamente en el calendario del atleta en el día correspondiente. Los pesos quedan como notas de cada movimiento, como si fuese la libreta del entrenador."
+            : "Upload photos of the training notebook (one or several). For each photo, the AI reads the date, the exercises and the weights used, and writes them automatically into the athlete's calendar on the matching day. Weights are stored as notes on each movement, just like the coach's notebook."}
         </p>
       </header>
 
       {!visionReady && (
         <Card className="bg-[var(--primary-soft)] border-[var(--primary)]/30">
-          <div className="font-semibold text-[var(--primary)]">⚠️ Configuración pendiente</div>
+          <div className="font-semibold text-[var(--primary)]">⚠️ {lang === "es" ? "Configuración pendiente" : "Setup pending"}</div>
           <p className="text-sm mt-1">
-            La lectura de fotos necesita <code className="bg-white px-1.5 py-0.5 rounded text-xs">GEMINI_API_KEY</code> (gratis en aistudio.google.com) o <code className="bg-white px-1.5 py-0.5 rounded text-xs">ANTHROPIC_API_KEY</code> como fallback. Añádela en Railway y redeploy.
+            {lang === "es" ? (
+              <>La lectura de fotos necesita <code className="bg-white px-1.5 py-0.5 rounded text-xs">GEMINI_API_KEY</code> (gratis en aistudio.google.com) o <code className="bg-white px-1.5 py-0.5 rounded text-xs">ANTHROPIC_API_KEY</code> como fallback. Añádela en Railway y redeploy.</>
+            ) : (
+              <>Photo reading needs <code className="bg-white px-1.5 py-0.5 rounded text-xs">GEMINI_API_KEY</code> (free at aistudio.google.com) or <code className="bg-white px-1.5 py-0.5 rounded text-xs">ANTHROPIC_API_KEY</code> as a fallback. Add it in Railway and redeploy.</>
+            )}
           </p>
         </Card>
       )}
 
       {errors.length > 0 && (
         <Card className="bg-[var(--danger-soft)] border-[var(--danger)]/30">
-          <div className="font-semibold text-[var(--danger)]">Algunas fotos no se procesaron:</div>
+          <div className="font-semibold text-[var(--danger)]">{lang === "es" ? "Algunas fotos no se procesaron:" : "Some photos could not be processed:"}</div>
           <ul className="text-sm mt-1 list-disc list-inside">
             {errors.map((e, i) => <li key={i}>{e}</li>)}
           </ul>
@@ -85,13 +91,13 @@ export default async function ImportPhotosPage({ params, searchParams }: PagePro
 
       {oks.length > 0 && (
         <Card className="bg-emerald-50 border-emerald-200">
-          <div className="font-semibold text-emerald-800">Sesiones creadas:</div>
+          <div className="font-semibold text-emerald-800">{lang === "es" ? "Sesiones creadas:" : "Sessions created:"}</div>
           <ul className="text-sm mt-1 list-disc list-inside text-emerald-900">
             {oks.map((o, i) => <li key={i}>{o}</li>)}
           </ul>
           {gotoProgram && (
             <Link href={`/${lang}/coach/programs/${gotoProgram}`} className="inline-block mt-3 text-sm font-semibold text-[var(--primary)] hover:underline">
-              → Ver el programa
+              → {lang === "es" ? "Ver el programa" : "View the program"}
             </Link>
           )}
         </Card>
@@ -100,7 +106,7 @@ export default async function ImportPhotosPage({ params, searchParams }: PagePro
       <Card>
         <form action={submit} encType="multipart/form-data" className="space-y-4">
           <label className="block text-sm">
-            <span className="mb-1 block text-[var(--ink-muted)]">Atleta</span>
+            <span className="mb-1 block text-[var(--ink-muted)]">{lang === "es" ? "Atleta" : "Athlete"}</span>
             <select name="athleteId" required className={inputCls}>
               <option value="">—</option>
               {coach.athletes.map((a) => (
@@ -110,7 +116,7 @@ export default async function ImportPhotosPage({ params, searchParams }: PagePro
           </label>
 
           <label className="block text-sm">
-            <span className="mb-1 block text-[var(--ink-muted)]">Fotos (1–12, JPG/PNG/WebP, hasta 8MB cada una)</span>
+            <span className="mb-1 block text-[var(--ink-muted)]">{lang === "es" ? "Fotos (1–12, JPG/PNG/WebP, hasta 8MB cada una)" : "Photos (1–12, JPG/PNG/WebP, up to 8MB each)"}</span>
             <input
               type="file"
               name="photos"
@@ -120,15 +126,19 @@ export default async function ImportPhotosPage({ params, searchParams }: PagePro
               className="block w-full text-sm file:mr-4 file:rounded-full file:border-0 file:bg-[var(--ink)] file:text-[var(--bg)] file:px-4 file:py-2 file:font-semibold hover:file:opacity-90 file:cursor-pointer"
             />
             <span className="text-xs text-[var(--ink-subtle)] mt-1 block">
-              Cada foto se procesa como una sesión distinta en la fecha que aparece en la propia foto. Si la fecha no es legible, la foto se ignora y te lo aviso.
+              {lang === "es"
+                ? "Cada foto se procesa como una sesión distinta en la fecha que aparece en la propia foto. Si la fecha no es legible, la foto se ignora y te lo aviso."
+                : "Each photo is processed as a separate session on the date shown in the photo itself. If the date isn't legible, the photo is skipped and you'll be told."}
             </span>
           </label>
 
           <Button type="submit" size="lg" disabled={!visionReady || coach.athletes.length === 0}>
-            Leer y crear sesiones
+            {lang === "es" ? "Leer y crear sesiones" : "Read & create sessions"}
           </Button>
           <p className="text-xs text-[var(--ink-subtle)]">
-            Depende de cuántas fotos subas: ~5-10 segundos por cada una en Gemini free. Se procesan en paralelo.
+            {lang === "es"
+              ? "Depende de cuántas fotos subas: ~5-10 segundos por cada una en Gemini free. Se procesan en paralelo."
+              : "Depends how many photos you upload: ~5-10 seconds each on Gemini free. They're processed in parallel."}
           </p>
         </form>
       </Card>
@@ -136,7 +146,7 @@ export default async function ImportPhotosPage({ params, searchParams }: PagePro
       {coach.athletes.length === 0 && (
         <Card>
           <p className="text-sm text-[var(--ink-muted)]">
-            Todavía no tienes atletas. <Link href={`/${lang}/coach/athletes`} className="text-[var(--primary)] underline">Añade uno primero</Link>.
+            {lang === "es" ? "Todavía no tienes atletas. " : "You don't have any athletes yet. "}<Link href={`/${lang}/coach/athletes`} className="text-[var(--primary)] underline">{lang === "es" ? "Añade uno primero" : "Add one first"}</Link>.
           </p>
         </Card>
       )}
