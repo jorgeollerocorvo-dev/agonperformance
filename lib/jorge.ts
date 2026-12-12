@@ -25,3 +25,12 @@ export async function findJorgeCoachProfileId(): Promise<string | null> {
   });
   return u?.coachProfile?.id ?? null;
 }
+
+/** Jorge's own User id (owner), for owner-directed notifications. */
+export async function findJorgeUserId(): Promise<string | null> {
+  const u = await prisma.user.findUnique({
+    where: { email: JORGE_EMAIL },
+    select: { id: true },
+  });
+  return u?.id ?? null;
+}

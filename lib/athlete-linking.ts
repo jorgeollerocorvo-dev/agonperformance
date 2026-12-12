@@ -85,7 +85,7 @@ export async function linkExistingUserToAthlete(
 
   await tx.athlete.update({
     where: { id: athleteId },
-    data: { userId, email },
+    data: { userId, ...(email ? { email } : {}) },
   });
 
   await tx.athleteLink.upsert({

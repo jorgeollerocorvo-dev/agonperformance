@@ -31,6 +31,7 @@ export default async function AdminLayout({
   const items: MobileMenuItem[] = [
     { href: `/${lang}/admin`, label: "Admin home", icon: <GridIcon className="w-5 h-5" /> },
     { href: `/${lang}/admin/coaches`, label: "Coaches Area", icon: <UsersIcon className="w-5 h-5" /> },
+    { href: `/${lang}/admin/clients`, label: "Clients", icon: <UsersIcon className="w-5 h-5" /> },
     { href: `/${lang}/admin/catalog`, label: "Catalog", icon: <ShoppingBagIcon className="w-5 h-5" /> },
     { href: `/${lang}/admin/library`, label: "Video Library", icon: <GridIcon className="w-5 h-5" /> },
     { href: `/${lang}/admin/ai-studio`, label: "AGON AI HQ", icon: <SparklesIcon className="w-5 h-5" /> },
@@ -66,6 +67,7 @@ export default async function AdminLayout({
             <Link href={`/${lang}/admin/coaches`} className={navLink}>
               Coaches Area
             </Link>
+            <Link href={`/${lang}/admin/clients`} className={navLink}>Clients</Link>
             <Link href={`/${lang}/admin/library`} className={navLink}>Video Library</Link>
             <Link href={`/${lang}/admin/ai-studio`} className={navLink}>AGON AI HQ</Link>
             <Link href={`/${lang}/admin/hq`} className={navLink}>HQ Workers</Link>

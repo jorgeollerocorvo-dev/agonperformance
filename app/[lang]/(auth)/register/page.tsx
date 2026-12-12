@@ -8,6 +8,8 @@ import HomeLink from "@/components/HomeLink";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import { Card, Button } from "@/components/ui/Card";
 import { sendWelcomeEmail, sendNewClientNotification } from "@/lib/email";
+import { pushToUser } from "@/lib/push";
+import { findJorgeUserId } from "@/lib/jorge";
 
 export default async function RegisterPage({ params }: PageProps<"/[lang]/register">) {
   const { lang } = await params;
@@ -59,6 +61,24 @@ export default async function RegisterPage({ params }: PageProps<"/[lang]/regist
     } catch (emailError) {
       console.error("Email sending failed during registration:", emailError);
       // Don't fail the registration if emails fail
+    }
+
+    // A self-registered client is an "orphan" — a login account with no roster
+    // entry and no coach. Push-notify the owner so they can assign it to a
+    // coach from Admin → Clients. Fire-and-forget: never block/ fail signup.
+    if (roleChoice === "CLIENT") {
+      try {
+        const jorgeId = await findJorgeUserId();
+        if (jorgeId) {
+          await pushToUser(jorgeId, {
+            title: "New client signed up",
+            body: `${fullName || email} needs assigning to a coach`,
+            url: `/${lang}/admin/clients`,
+          });
+        }
+      } catch (pushError) {
+        console.error("Owner push failed during registration:", pushError);
+      }
     }
 
     await signIn("credentials", { email, password, redirect: false });
