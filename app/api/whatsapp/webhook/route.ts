@@ -1,10 +1,35 @@
 import { NextResponse } from "next/server";
+import crypto from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { sendWhatsAppText, isWhatsAppConfigured, normalizePhone } from "@/lib/whatsapp";
 import { respondToInbound } from "@/lib/whatsapp-ai";
 import { pushToUser } from "@/lib/push";
 
+export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+
+/**
+ * Verify Meta's HMAC-SHA256 signature over the RAW request body.
+ * Meta sends it as `X-Hub-Signature-256: sha256=<hex>`, keyed by the app
+ * secret. Returns true if valid, false if invalid. If WHATSAPP_APP_SECRET is
+ * not configured we return null (cannot verify) so the caller can decide —
+ * we proceed-with-warning rather than break a live webhook that hasn't had
+ * the secret set yet. Set WHATSAPP_APP_SECRET in the environment to enforce.
+ */
+function verifyMetaSignature(raw: string, header: string | null): boolean | null {
+  const secret = (process.env.WHATSAPP_APP_SECRET ?? "").trim();
+  if (!secret) return null;
+  if (!header || !header.startsWith("sha256=")) return false;
+  const expected = crypto.createHmac("sha256", secret).update(raw, "utf8").digest("hex");
+  const got = header.slice("sha256=".length);
+  // Lengths must match for timingSafeEqual; bail early if not.
+  if (got.length !== expected.length) return false;
+  try {
+    return crypto.timingSafeEqual(Buffer.from(got, "hex"), Buffer.from(expected, "hex"));
+  } catch {
+    return false;
+  }
+}
 
 /**
  * Meta verification handshake. One-time: Meta hits this with
@@ -44,7 +69,19 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: true, note: "whatsapp not configured" });
     }
 
-    const body = (await req.json()) as WhatsAppWebhookPayload;
+    // Read the raw body so we can verify Meta's signature over the exact bytes.
+    const raw = await req.text();
+    const sigValid = verifyMetaSignature(raw, req.headers.get("x-hub-signature-256"));
+    if (sigValid === false) {
+      // Secret is set and the signature did not match — reject the spoof.
+      return new NextResponse("invalid signature", { status: 401 });
+    }
+    if (sigValid === null) {
+      // No app secret configured yet — cannot verify. Proceed but warn loudly.
+      console.warn("[whatsapp webhook] WHATSAPP_APP_SECRET not set — inbound webhook is UNVERIFIED and spoofable. Set it to enforce signature checks.");
+    }
+
+    const body = JSON.parse(raw) as WhatsAppWebhookPayload;
     const entries = body?.entry ?? [];
 
     for (const entry of entries) {

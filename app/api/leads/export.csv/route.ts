@@ -5,7 +5,12 @@ import { isJorge, JORGE_INQUIRY_SOURCE, findJorgeCoachProfileId } from "@/lib/jo
 
 function csvEscape(v: string | null | undefined): string {
   if (v === null || v === undefined) return "";
-  const s = String(v);
+  let s = String(v);
+  // CSV formula-injection guard: lead fields (name, notes, goal, …) come from
+  // a public intake form. A value starting with = + - @ or a control char is
+  // executed as a formula when the CSV is opened in Excel/Sheets. Neutralize
+  // by prefixing a single quote so the cell is treated as text.
+  if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
   if (/[",\n\r]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
   return s;
 }

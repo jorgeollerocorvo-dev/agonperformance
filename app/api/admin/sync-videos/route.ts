@@ -1,5 +1,6 @@
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
+import { isJorge } from "@/lib/jorge";
 import { NextResponse } from "next/server";
 
 /**
@@ -54,8 +55,9 @@ interface SyncResult {
 export async function POST(req: Request): Promise<NextResponse<SyncResult | { error: string }>> {
   const session = await auth();
 
-  // Only allow Jorge (the coach)
-  if (!session?.user?.email || !session.user.email.includes("jorge")) {
+  // Only allow Jorge (the coach). Exact-email check — a substring match like
+  // `email.includes("jorge")` would let jorge@attacker.com through.
+  if (!isJorge(session)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
